@@ -150,6 +150,20 @@ td:first-child{font-weight:600;white-space:nowrap}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .ver{font:500 .7rem var(--font-mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 10px;min-height:32px;cursor:pointer}
 .ver.ok{color:var(--ok);border-color:var(--ok)}
+.tab{font-size:.85rem}
+@media (max-width:440px){.tab{font-size:.78rem;padding:9px 4px}}
+.sub.fr{font-size:1.05rem;margin-top:-10px}
+.btn.mic{min-width:200px;min-height:56px;font-size:1.1rem}
+.btn.mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.live{min-height:1.5em;color:var(--muted);font-style:italic;overflow-wrap:anywhere}
+.said{display:flex;flex-wrap:wrap;gap:6px 8px;margin:10px 0 4px;font:600 1.15rem/1.3 var(--font-body)}
+.said .w{display:inline-flex;flex-direction:column;align-items:flex-start;padding:2px 6px;border-radius:6px}
+.said .w.ok{color:var(--ok)}
+.said .w.bad{color:var(--bad);background:var(--surface);text-decoration:underline wavy}
+.said .w.miss{color:var(--muted);text-decoration:line-through}
+.said .w small{font:500 .72rem var(--font-mono);color:var(--muted);text-decoration:none}
+.tips{margin:8px 0 0;padding-left:18px;font-size:.92rem}
+.tips li{margin-top:4px}
 </style>
 
 </head>
@@ -1618,6 +1632,126 @@ to show up ~ se présenter, arriver ~ He didn't show up. ~ show up
 })();
 
 
+/* Phrases à répéter (onglet « Répéter »). Une ligne : anglais | français. « @id|titre|description » ouvre une nouvelle série.
+   Après un ajout : lancer tools/audio.py (crée les mp3 manquants dans audio/), puis node bump.mjs. */
+const ORAL_TEXT = `
+@quotidien|Conversations du quotidien|Phrases courantes pour parler de sa journée, demander, proposer.
+How was your day at work?|Comment s'est passée ta journée au travail ?
+I'm running a little late, sorry.|J'ai un peu de retard, désolé.
+Could you say that again, please?|Pourrais-tu répéter, s'il te plaît ?
+What do you usually do on weekends?|Qu'est-ce que tu fais d'habitude le week-end ?
+I haven't seen you in ages!|Ça fait une éternité que je ne t'ai pas vu !
+Let me know if you need any help.|Dis-moi si tu as besoin d'aide.
+I'm not sure I understand what you mean.|Je ne suis pas sûr de comprendre ce que tu veux dire.
+Do you want to grab a coffee later?|Tu veux aller prendre un café plus tard ?
+It depends on the weather tomorrow.|Ça dépend du temps qu'il fera demain.
+I've been really busy this week.|J'ai été vraiment occupé cette semaine.
+That sounds like a great idea.|Ça a l'air d'être une excellente idée.
+Sorry, I didn't catch your name.|Désolé, je n'ai pas saisi ton nom.
+We should get together more often.|On devrait se voir plus souvent.
+I'll call you back in five minutes.|Je te rappelle dans cinq minutes.
+What time does the meeting start?|À quelle heure commence la réunion ?
+I'm looking forward to the holidays.|J'ai hâte d'être en vacances.
+Don't worry, it's not a big deal.|Ne t'inquiète pas, ce n'est pas grave.
+I would rather stay at home tonight.|Je préférerais rester à la maison ce soir.
+Can you help me carry these boxes?|Tu peux m'aider à porter ces cartons ?
+Thanks for your patience.|Merci pour ta patience.
+@voyage|Voyage et situations pratiques|À l'aéroport, à l'hôtel, au restaurant, pour demander son chemin.
+I'd like to check in, please.|Je voudrais m'enregistrer, s'il vous plaît.
+Is breakfast included in the price?|Le petit déjeuner est-il compris dans le prix ?
+Excuse me, how do I get to the train station?|Excusez-moi, comment puis-je aller à la gare ?
+Could we have the bill, please?|Pourrions-nous avoir l'addition, s'il vous plaît ?
+My flight has been delayed by two hours.|Mon vol a été retardé de deux heures.
+Is there a pharmacy near here?|Y a-t-il une pharmacie près d'ici ?
+I'm allergic to peanuts.|Je suis allergique aux cacahuètes.
+Can I pay by card?|Est-ce que je peux payer par carte ?
+We booked a room for three nights.|Nous avons réservé une chambre pour trois nuits.
+Where can I buy a ticket?|Où est-ce que je peux acheter un billet ?
+The air conditioning in my room isn't working.|La climatisation de ma chambre ne fonctionne pas.
+I think I've lost my luggage.|Je crois que j'ai perdu mes bagages.
+How long does it take to get there?|Combien de temps faut-il pour y aller ?
+Could you recommend a good restaurant?|Pourriez-vous me recommander un bon restaurant ?
+I'd like a table for two, please.|Je voudrais une table pour deux, s'il vous plaît.
+Is this seat taken?|Cette place est-elle prise ?
+What time is checkout?|À quelle heure faut-il libérer la chambre ?
+Could you write it down for me?|Pourriez-vous me l'écrire ?
+We're just looking, thank you.|Nous regardons seulement, merci.
+Is it within walking distance?|Est-ce qu'on peut y aller à pied ?
+@sport|Sport et santé|Entraînement, compétition, sensations, blessures.
+I go running three times a week.|Je cours trois fois par semaine.
+My legs are still sore from yesterday's workout.|J'ai encore des courbatures aux jambes à cause de la séance d'hier.
+We need to warm up before we start.|Nous devons nous échauffer avant de commencer.
+She broke her personal best last weekend.|Elle a battu son record personnel le week-end dernier.
+I twisted my ankle during the match.|Je me suis tordu la cheville pendant le match.
+Drinking enough water is really important.|Boire assez d'eau est vraiment important.
+How long have you been training for the race?|Depuis combien de temps t'entraînes-tu pour la course ?
+The coach wants us to focus on our technique.|L'entraîneur veut que nous nous concentrions sur notre technique.
+I feel much better since I started swimming.|Je me sens beaucoup mieux depuis que j'ai commencé la natation.
+Getting enough sleep helps you recover faster.|Dormir suffisamment aide à récupérer plus vite.
+Our team won the final by one point.|Notre équipe a gagné la finale d'un point.
+Try to breathe slowly through your nose.|Essaie de respirer lentement par le nez.
+Regular exercise reduces the risk of heart disease.|L'exercice régulier réduit le risque de maladies cardiaques.
+I'm trying to cut down on sugar.|J'essaie de réduire le sucre.
+He pulled a muscle in his thigh.|Il s'est froissé un muscle de la cuisse.
+Let's stretch for ten minutes after the run.|Étirons-nous dix minutes après la course.
+The waves were perfect for surfing this morning.|Les vagues étaient parfaites pour surfer ce matin.
+You should listen to your body and rest.|Tu devrais écouter ton corps et te reposer.
+Physical activity is good for your mental health.|L'activité physique est bonne pour la santé mentale.
+I've signed up for my first triathlon.|Je me suis inscrit à mon premier triathlon.
+@recherche|Présenter sa recherche|Pour une présentation, un colloque ou une soutenance.
+Thank you all for being here today.|Merci à tous d'être présents aujourd'hui.
+My research focuses on physical activity in schools.|Ma recherche porte sur l'activité physique à l'école.
+I'd like to start with a brief overview.|J'aimerais commencer par un bref aperçu.
+The main aim of this study was to understand teachers' practices.|Le but principal de cette étude était de comprendre les pratiques des enseignants.
+We collected data through interviews and questionnaires.|Nous avons recueilli des données par des entretiens et des questionnaires.
+These results should be interpreted with caution.|Ces résultats doivent être interprétés avec prudence.
+As you can see on this slide, the trend is clear.|Comme vous pouvez le voir sur cette diapositive, la tendance est nette.
+One limitation of the study is the small sample size.|Une limite de l'étude est la petite taille de l'échantillon.
+This raises an important question for public policy.|Cela soulève une question importante pour les politiques publiques.
+Our findings are consistent with previous research.|Nos résultats concordent avec les recherches antérieures.
+I'll now move on to the methodology.|Je passe maintenant à la méthodologie.
+That's a very good question, thank you.|C'est une très bonne question, merci.
+Could you clarify what you mean by that?|Pourriez-vous préciser ce que vous entendez par là ?
+In other words, context matters a great deal.|Autrement dit, le contexte compte énormément.
+Further research is needed to confirm these results.|D'autres recherches sont nécessaires pour confirmer ces résultats.
+The participants were selected from five secondary schools.|Les participants ont été choisis dans cinq établissements secondaires.
+To sum up, there are three key points.|Pour résumer, il y a trois points clés.
+I would like to thank my supervisor for her support.|Je voudrais remercier ma directrice de thèse pour son soutien.
+Let me give you a concrete example.|Laissez-moi vous donner un exemple concret.
+I'm happy to take any questions.|Je réponds volontiers à vos questions.
+@sons|Sons difficiles pour les francophones|Le th, le h aspiré, les voyelles longues et courtes, les terminaisons en -ed.
+I think this theory is worth thinking about.|Je pense que cette théorie mérite réflexion.
+They thanked their mother for everything.|Ils ont remercié leur mère pour tout.
+There are three things I'd like to mention.|Il y a trois choses que j'aimerais mentionner.
+He has a healthy habit of walking every evening.|Il a la bonne habitude de marcher tous les soirs.
+How hard is it to hold your breath?|Est-ce difficile de retenir sa respiration ?
+I hope he'll be home for the holidays.|J'espère qu'il sera à la maison pour les vacances.
+Please sit in this seat, not that one.|Assieds-toi sur ce siège, pas sur celui-là.
+Can you feel the heat in this little room?|Tu sens la chaleur dans cette petite pièce ?
+Look! The pool is full of leaves.|Regarde ! La piscine est pleine de feuilles.
+We walked to the park and played football.|Nous avons marché jusqu'au parc et joué au football.
+She wanted to know why we waited so long.|Elle voulait savoir pourquoi nous avions attendu si longtemps.
+He worked hard and finished early.|Il a travaillé dur et a fini tôt.
+The weather was better than we expected.|Le temps était meilleur que prévu.
+I bought a new pair of boots last month.|J'ai acheté une nouvelle paire de bottes le mois dernier.
+Would you like to work or walk this afternoon?|Tu préfères travailler ou marcher cet après-midi ?
+The bus is full, so we'll take the next one.|Le bus est plein, donc nous prendrons le suivant.
+Both of them were born in the north.|Tous les deux sont nés dans le nord.
+It's a bit cold, but the view is beautiful.|Il fait un peu froid, mais la vue est magnifique.
+Is it hot or cold where you live?|Fait-il chaud ou froid là où tu vis ?
+We usually eat lunch together at noon.|Nous déjeunons généralement ensemble à midi.
+`;
+(function(){
+  let d = null;
+  ORAL_TEXT.trim().split('\n').forEach(l => {
+    l = l.trim(); if (!l) return;
+    const p = l.split('|').map(x => x.trim());
+    if (l[0] === '@') { d = { id:'oral_' + p[0].slice(1), section:'oral', group:'Répéter à voix haute', tag:'Répétition', title:p[1], desc:p[2], kind:'oral', items:[] }; DECKS.push(d); }
+    else d.items.push([p[0], p[1]]);
+  });
+})();
+
+
 const $ = s => document.querySelector(s);
 function h(tag, props, ...kids){
   const e = document.createElement(tag);
@@ -1828,6 +1962,8 @@ function questionsFor(deck, mode, items){
         explain: it[0]+' – '+it[2]+' – '+it[3]+'\nTraduction : '+it[1] + (ex ? '\nPrésent : '+ex[0]+'\nPast simple : '+ex[1]+'\nPresent perfect : '+ex[2] : ''),
         answerText: it[2]+' · '+it[3],
         hint: it[2][0]+' … / '+it[3][0]+' …' };
+    } else if (deck.kind === 'oral') {
+      q = { type:'oral', tag: deck.tag || 'Répétition', prompt:it[0], sub:it[1], audio: oralHash(it[0]) + '.mp3', answerText:it[0] };
     } else if (deck.kind === 'conj') {
       q = { type:'type', tag: deck.tag || 'Conjugaison', prompt:it[0], sub:it[1],
         fields:[{label:'Ta réponse', answers: it[2].map(norm)}], explain: it[3] + (it[4] ? '\nTraduction : ' + it[4] : ''), answerText: it[2][0],
@@ -1846,7 +1982,7 @@ function buildQuiz(deck, mode, count){ return questionsFor(deck, mode, shuffle(p
 
 /* =============== views =============== */
 const state = { tab:'vocab', deck:null, mode:'mix', count:10 };
-const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['stats','Mes progrès']];
+const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['stats','Mes progrès']];
 let quiz = null;
 function show(view){
   ['home','stats','quiz','result'].forEach(v => $('#'+v).hidden = v !== view);
@@ -1872,13 +2008,15 @@ function renderConfig(){
     configEl.append(h('div', null, h('h4', null, 'Type d\'exercice'),
       h('div', {class:'chips'}, MODES.map(([k,l]) => h('button', {class:'chip', 'aria-pressed': state.mode===k, onclick(){ state.mode=k; renderConfig(); }}, l)))));
   }
-  const counts = d.counts || (d.noAll ? [[10,'10 questions'],[20,'20 questions']] : [[10,'10 questions'],[20,'20 questions'],[0,'Tout (' + d.items.length + ')']]);
+  const unit = d.kind === 'oral' ? 'phrases' : 'questions';
+  const counts = d.counts || (d.noAll ? [[10,'10 ' + unit],[20,'20 ' + unit]] : [[10,'10 ' + unit],[20,'20 ' + unit],[0,'Tout (' + d.items.length + ')']]);
   if (!counts.some(c => c[0] === state.count)) state.count = counts[0][0];
   configEl.append(h('div', null, h('h4', null, 'Longueur'),
     h('div', {class:'chips'}, counts.map(([k,l]) => h('button', {class:'chip', 'aria-pressed': state.count===k, onclick(){ state.count=k; renderConfig(); }}, l)))));
   const last = lastSession(d.id), tries = prog.sessions.filter(s => s.d === d.id).length;
   const resetBtn = h('button', {class:'btn ghost', onclick(){
     prog.reset[d.id] = Date.now(); delete prog.items[d.id]; schedulePush(); renderHome(); }}, 'Repartir de zéro');
+  if (d.kind === 'oral') configEl.append(h('p', {class:'hint'}, 'Écoute la phrase, touche « Répéter » et dis-la à voix haute : les mots mal compris s\'affichent en rouge. Sur iPhone, la correction utilise la Dictée d\'Apple et a besoin d\'Internet ; l\'audio fonctionne hors ligne.'));
   configEl.append(h('div', {class:'row'}, h('button', {class:'btn', onclick: start}, 'Commencer'), resetBtn));
   if (last) configEl.append(h('div', {class:'hint'}, 'Dernière tentative : ' + last.s + ' / ' + last.n + ' · ' + tries + ' tentative' + (tries > 1 ? 's' : '')));
 }
@@ -1919,7 +2057,7 @@ function renderHome(){
       const st = deckStats(d);
       const row = h('button', {class:'deck', 'aria-pressed':false, onclick(){ selectDeck(d, row); }},
         h('h3', null, d.title), h('p', null, d.desc),
-        h('div', {class:'meta'}, h('b', null, String(d.items.length)), d.kind==='vocab'?'mots':d.kind==='verbs'?'verbes':d.kind==='conj'?'phrases':d.kind==='match'?'paires':'questions'),
+        h('div', {class:'meta'}, h('b', null, String(d.items.length)), d.kind==='vocab'?'mots':d.kind==='verbs'?'verbes':d.kind==='conj'||d.kind==='oral'?'phrases':d.kind==='match'?'paires':'questions'),
         h('div', {class:'mini'}, stackBar(st, d.items.length)));
       rowOf.set(d, row); box.append(row);
     });
@@ -1940,11 +2078,12 @@ function describe(d, it){
   if (d.kind === 'vocab') return it[0] + ' — ' + it[1];
   if (d.kind === 'verbs') return it[0] + ' — ' + it[2] + ' — ' + it[3];
   if (d.kind === 'conj') return it[0] + '  →  ' + it[2][0];
+  if (d.kind === 'oral') return it[0];
   return it.p;
 }
 function wrongPool(){
   const pool = [];
-  DECKS.filter(d => !d.mix && d.kind !== 'match').forEach(d => { const m = prog.items[d.id] || {}; d.items.forEach(it => { const r = m[itemKey(it)]; if (r && r[1]) pool.push([d, it]); }); });
+  DECKS.filter(d => !d.mix && d.kind !== 'match' && d.kind !== 'oral').forEach(d => { const m = prog.items[d.id] || {}; d.items.forEach(it => { const r = m[itemKey(it)]; if (r && r[1]) pool.push([d, it]); }); });
   return pool;
 }
 function fmtDate(t){ const x = new Date(t); return x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'}) + ' ' + x.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}); }
@@ -1981,7 +2120,7 @@ function renderStats(){
   } else rev.append(h('div', {class:'empty'}, 'Rien à revoir pour l\'instant.'));
   box.append(rev);
   const sec = h('div', {class:'sec'}, h('h2', null, 'Progression par série'));
-  [['vocab','Vocabulaire'],['tv','Temps et verbes']].forEach(([k,l]) => {
+  [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter']].forEach(([k,l]) => {
     DECKS.filter(d => !d.mix && (d.section || 'vocab') === k).forEach(d => {
       const st = deckStats(d);
       sec.append(h('div', {class:'dk'},
@@ -2029,15 +2168,205 @@ function startReview(){
   if (!chosen.length) return;
   runQuiz({qs: chosen.map(([d,it]) => questionsFor(d, 'mix', [it])[0]), id:'review', title:'Révision des erreurs', mode:'', again:startReview});
 }
+/* =============== répétition orale =============== */
+/* L'audio du modèle vient de audio/<hash>.mp3 (voix neuronale générée par tools/audio.py, mise en cache hors ligne).
+   La correction utilise la reconnaissance vocale du navigateur (Dictée d'Apple sur iPhone) : on compare mot à mot
+   ce qu'elle a compris avec la phrase attendue. Elle repère les mots mal reconnus, pas les nuances d'accent. */
+function oralHash(s){ let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) h = Math.imul(h ^ b, 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const oralAudio = new Audio();
+oralAudio.preload = 'auto';
+function pickVoice(){
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices() || []).filter(v => /^en[-_]US/i.test(v.lang));
+  return vs.find(v => /premium/i.test(v.name)) || vs.find(v => /enhanced|améliorée/i.test(v.name)) || vs.find(v => /samantha|ava|allison/i.test(v.name)) || vs[0] || null;
+}
+function speakFallback(text, rate){
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = rate < 1 ? 0.75 : 0.95;
+  const v = pickVoice(); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function playModel(q, rate){
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  oralAudio.onerror = () => speakFallback(q.prompt, rate);
+  const src = 'audio/' + q.audio;
+  if (!oralAudio.src.endsWith(src)) oralAudio.src = src;
+  oralAudio.currentTime = 0; oralAudio.playbackRate = rate; oralAudio.preservesPitch = true; oralAudio.webkitPreservesPitch = true;
+  const p = oralAudio.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError' && e.name !== 'NotAllowedError') speakFallback(q.prompt, rate); });
+}
+function stopModel(){ oralAudio.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+const NUMW = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const NUMT = {30:'thirty',40:'forty',50:'fifty',60:'sixty',70:'seventy',80:'eighty',90:'ninety',100:'a hundred'};
+const IS_S = ['it','that','there','what','he','she','who','where','here','how'];
+function oralWords(s){
+  s = s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9' -]/g, ' ').replace(/-/g, ' ');
+  s = s.replace(/\bcan't\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/\bshan't\b/g, 'shall not')
+       .replace(/n't\b/g, ' not').replace(/'re\b/g, ' are').replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will')
+       .replace(/'m\b/g, ' am').replace(/'d\b/g, ' would').replace(/\blet's\b/g, 'let us')
+       .replace(new RegExp("\\b(" + IS_S.join('|') + ")'s\\b", 'g'), '$1 is')
+       .replace(/\bcan not\b/g, 'cannot').replace(/\bokay\b/g, 'ok');
+  return s.split(/\s+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean)
+    .flatMap(w => /^\d+$/.test(w) ? (NUMW[+w] || NUMT[+w] || w).split(' ') : [w]);
+}
+/* Aligne les mots entendus sur les mots attendus (distance d'édition) : ok, mal dit (remplacé) ou oublié. */
+function oralAlign(target, heard){
+  const glued = new Map(); for (let i = 0; i + 1 < target.length; i++) glued.set(target[i] + target[i+1], [target[i], target[i+1]]);
+  heard = heard.flatMap(w => glued.get(w) || [w]);
+  const hg = []; for (let i = 0; i < heard.length; i++) { if (i + 1 < heard.length && target.includes(heard[i] + heard[i+1]) && !target.includes(heard[i])) { hg.push(heard[i] + heard[i+1]); i++; } else hg.push(heard[i]); }
+  heard = hg;
+  const n = target.length, m = heard.length, D = [];
+  for (let i = 0; i <= n; i++) { D[i] = [i]; for (let j = 1; j <= m; j++) D[i][j] = i === 0 ? j : 0; }
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+    D[i][j] = Math.min(D[i-1][j] + 1, D[i][j-1] + 1, D[i-1][j-1] + (target[i-1] === heard[j-1] ? 0 : 1));
+  const out = []; let i = n, j = m, extra = 0;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && D[i][j] === D[i-1][j-1] + (target[i-1] === heard[j-1] ? 0 : 1)) { out.unshift(target[i-1] === heard[j-1] ? {st:'ok'} : {st:'bad', heard:heard[j-1]}); i--; j--; }
+    else if (i > 0 && D[i][j] === D[i-1][j] + 1) { out.unshift({st:'miss'}); i--; }
+    else { extra++; j--; }
+  }
+  const good = out.filter(x => x.st === 'ok').length;
+  return { marks: out, good, total: n, extra, errors: n - good + extra };
+}
+const ORAL_TIPS = [
+  [w => /^th/.test(w), 'th', 'th : bout de la langue entre les dents, et on souffle. Ni « s », ni « z », ni « f ».'],
+  [w => /^h/.test(w) && !/^(hour|honest|honou?r|heir)/.test(w), 'h', 'h : il s\'entend, comme un léger souffle avant la voyelle (home, hard, hope).'],
+  [w => /[^e]ed$/.test(w) && w.length > 3, 'ed', '-ed : « t » après p, k, f, s, ch, sh (worked, thanked), « id » après t ou d (wanted), « d » sinon (played).'],
+  [w => /^w/.test(w), 'w', 'w : lèvres arrondies comme pour « ou » au début (walk, work, would).'],
+  [w => /ee|ea/.test(w), 'ee', 'ee / ea : voyelle longue et tendue, comme un « i » étiré en souriant (seat, heat, feel).'],
+  [w => /oo|ull/.test(w), 'oo', 'oo : long dans pool, food ; court et détendu dans full, look, book.'],
+  [w => /^[^aeiou]*i[^aeiou]+$/.test(w), 'i', 'i court : bref et relâché, entre « i » et « é » (sit, this, little).'],
+  [w => /[^s]s$/.test(w) && w.length > 3, 's', 's final : prononce-le bien, il porte le sens (pluriel, 3e personne).']
+];
+const oralTips = w => ORAL_TIPS.filter(t => t[0](w));
+function oralListen(onInterim, onDone, onFail){
+  const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 3; r.continuous = false;
+  let alts = [], ended = false;
+  r.onresult = e => {
+    const res = [...e.results], k = Math.max(...res.map(x => x.length));
+    alts = []; for (let a = 0; a < k; a++) alts.push(res.map(x => x[Math.min(a, x.length - 1)].transcript).join(' ').trim());
+    onInterim(alts[0]);
+  };
+  r.onerror = e => { if (ended) return; ended = true; clearTimeout(t); onFail(e.error || 'error'); };
+  r.onend = () => { if (ended) return; ended = true; clearTimeout(t); alts.length ? onDone(alts) : onFail('no-speech'); };
+  const t = setTimeout(() => { try { r.stop(); } catch(e){} }, 15000);
+  r.start();
+  return () => { try { r.stop(); } catch(e){} };
+}
+const SR_ERR = {
+  'not-allowed': 'Le micro est refusé. Autorise-le pour cette appli (Réglages > Safari > Micro, ou la demande qui s\'affiche).',
+  'service-not-allowed': 'La reconnaissance vocale est désactivée. Sur iPhone : Réglages > Général > Clavier > Activer Dictée, et Réglages > Siri.',
+  'network': 'La reconnaissance vocale a besoin d\'Internet sur cet appareil. Tu peux quand même écouter et répéter.',
+  'no-speech': 'Je n\'ai rien entendu. Touche le micro, puis parle juste après.',
+  'audio-capture': 'Le micro n\'est pas disponible. Vérifie qu\'une autre appli ne l\'utilise pas.',
+  'aborted': 'Écoute interrompue. Réessaie.'
+};
+let oralNoRec = localStorage.getItem('oral:norec') === '1';
+async function startRecorder(){
+  if (oralNoRec || !navigator.mediaDevices || !window.MediaRecorder) return null;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const rec = new MediaRecorder(stream), chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.start();
+    return { stop: () => new Promise(res => {
+      rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); res(chunks.length ? URL.createObjectURL(new Blob(chunks, {type: rec.mimeType || 'audio/mp4'})) : null); };
+      try { rec.stop(); } catch(e) { stream.getTracks().forEach(t => t.stop()); res(null); }
+    }) };
+  } catch(e) { return null; }
+}
+function oralCard(q, card){
+  let best = null, attempts = 0, stopFn = null, myVoice = null, busy = false;
+  const live = h('div', {class:'live', 'aria-live':'polite'});
+  const fb = h('div', {'aria-live':'polite'});
+  const listenBtn = h('button', {class:'btn ghost', onclick(){ playModel(q, 1); }}, '▶ Écouter');
+  const slowBtn = h('button', {class:'btn ghost', onclick(){ playModel(q, 0.75); }}, 'Plus lentement');
+  const micBtn = h('button', {class:'btn mic', onclick: toggle}, '🎙 Répéter');
+  const nextBtn = h('button', {class:'btn', onclick: done}, quiz.i === quiz.qs.length-1 ? 'Voir le score' : 'Suivant');
+  const skipBtn = h('button', {class:'btn ghost', onclick: done}, 'Passer');
+  nextBtn.hidden = true;
+  function done(){
+    if (busy && stopFn) stopFn();
+    stopModel();
+    const ok = !!best && best.ok;
+    quiz.results.push({q, ok, given: best ? best.text : ''}); record(q.deckId, q.key, ok);
+    next();
+  }
+  function setBusy(b){ busy = b; micBtn.classList.toggle('on', b); micBtn.textContent = b ? '■ J\'ai fini' : (attempts ? '🎙 Réessayer' : '🎙 Répéter'); listenBtn.disabled = slowBtn.disabled = b; }
+  async function toggle(){
+    if (busy) { if (stopFn) stopFn(); return; }
+    stopModel(); fb.replaceChildren(); live.textContent = 'Je t\'écoute…';
+    if (!SR) return selfCheck();
+    setBusy(true);
+    const recorder = await startRecorder();
+    const fail = async err => {
+      const url = recorder && await recorder.stop();
+      if (err === 'audio-capture' && recorder) { oralNoRec = true; localStorage.setItem('oral:norec', '1'); setBusy(false); return toggle(); }
+      setBusy(false); live.textContent = '';
+      fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'), h('div', null, SR_ERR[err] || ('Erreur de reconnaissance (' + err + ').'))));
+      if (url) myVoice = url, fb.append(voiceRow());
+    };
+    try {
+      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, async alts => {
+        const url = recorder && await recorder.stop(); if (url) myVoice = url;
+        setBusy(false); attempts++; grade(alts);
+      }, fail);
+    } catch(e) { fail('start'); }
+  }
+  function grade(alts){
+    const target = oralWords(q.prompt);
+    const res = alts.map(a => ({text:a, ...oralAlign(target, oralWords(a))})).sort((a, b) => a.errors - b.errors)[0];
+    res.ok = res.good / res.total >= 0.85 && res.extra <= 2;
+    if (!best || res.errors <= best.errors) best = res;
+    live.textContent = '';
+    const shown = q.prompt.split(/\s+/), wmarks = [];
+    // relie chaque mot affiché aux mots normalisés qu'il produit (I'm -> i am)
+    let k = 0; shown.forEach(w => { const n = oralWords(w).length; const ms = res.marks.slice(k, k + n); k += n;
+      const st = ms.every(m => m.st === 'ok') ? 'ok' : ms.some(m => m.st === 'bad') ? 'bad' : 'miss';
+      wmarks.push({w, st, heard: ms.filter(m => m.heard).map(m => m.heard).join(' ')}); });
+    const pct = Math.round(res.good / res.total * 100);
+    const words = h('p', {class:'said', lang:'en'}, wmarks.map(x => h('span', {class:'w ' + x.st, title: x.heard ? 'entendu : ' + x.heard : ''}, x.w, x.st === 'bad' && x.heard ? h('small', null, x.heard) : null)));
+    const tips = new Map(); wmarks.filter(x => x.st !== 'ok').forEach(x => oralWords(x.w).forEach(w => oralTips(w).forEach(t => { if (!tips.has(t[1])) tips.set(t[1], t[2]); })));
+    const errs = wmarks.filter(x => x.st !== 'ok');
+    fb.replaceChildren(h('div', {class:'fb ' + (res.ok ? 'ok' : 'bad')},
+      h('b', null, pct === 100 && !res.extra ? 'Parfait, tout a été compris.' : res.ok ? 'Très bien, presque parfait (' + pct + ' %).' : 'À retravailler (' + pct + ' % des mots compris).'),
+      words,
+      h('div', {class:'ex'}, 'Compris : « ' + res.text + ' »'),
+      errs.length ? h('div', {class:'ex'}, 'En rouge : mot compris comme un autre (le mot entendu est dessous). Barré : mot non entendu. Réécoute le modèle, puis réessaie.') : null,
+      tips.size ? h('ul', {class:'tips'}, [...tips.values()].slice(0, 3).map(t => h('li', null, t))) : null));
+    if (myVoice) fb.append(voiceRow());
+    nextBtn.hidden = false; skipBtn.hidden = true;
+  }
+  function voiceRow(){
+    const a = new Audio(myVoice);
+    return h('div', {class:'row'}, h('button', {class:'chip', onclick(){ stopModel(); a.currentTime = 0; a.play(); }}, '▶ Ma voix'),
+      h('button', {class:'chip', onclick(){ a.pause(); playModel(q, 1); }}, '▶ Le modèle'), h('span', {class:'hint'}, 'Compare les deux.'));
+  }
+  async function selfCheck(){
+    live.textContent = '';
+    const recorder = await startRecorder();
+    const finishSelf = ok => { best = {ok, text:'', errors:0}; done(); };
+    const verdict = () => h('div', {class:'row'}, h('button', {class:'btn', onclick(){ finishSelf(true); }}, 'Je l\'ai bien dit'), h('button', {class:'btn ghost', onclick(){ finishSelf(false); }}, 'À retravailler'));
+    if (!recorder) { fb.replaceChildren(h('div', {class:'fb bad'}, h('div', null, 'La correction automatique n\'est pas disponible dans ce navigateur. Répète à voix haute, puis note-toi.')), verdict()); return; }
+    setBusy(true);
+    stopFn = async () => { stopFn = null; myVoice = await recorder.stop(); setBusy(false); attempts++;
+      fb.replaceChildren(h('div', {class:'fb'}, h('div', null, 'Pas de correction automatique dans ce navigateur : écoute ta voix et le modèle, puis note-toi.')), voiceRow(), verdict()); };
+    live.textContent = 'Enregistrement… touche « J\'ai fini » quand tu as terminé.';
+  }
+  card.append(h('div', {class:'row'}, listenBtn, slowBtn), h('div', {class:'row'}, micBtn), live, fb, h('div', {class:'row'}, nextBtn, skipBtn));
+  playModel(q, 1);
+}
 function showQ(){
   const q = quiz.qs[quiz.i], box = $('#quiz'); box.replaceChildren();
   const card = h('div', {class:'quiz'});
-  card.append(h('div', {class:'top'}, h('span', null, 'Question ' + (quiz.i+1) + ' / ' + quiz.qs.length),
+  card.append(h('div', {class:'top'}, h('span', null, (q.type === 'oral' ? 'Phrase ' : 'Question ') + (quiz.i+1) + ' / ' + quiz.qs.length),
     h('button', {class:'chip', onclick: quit}, 'Quitter')));
   card.append(h('div', {class:'bar', role:'progressbar', 'aria-valuemin':0, 'aria-valuemax':quiz.qs.length, 'aria-valuenow':quiz.i}, h('i', {style:'width:'+(quiz.i/quiz.qs.length*100)+'%'})));
   card.append(h('div', null, h('span', {class:'tag'}, q.tag)));
-  card.append(h('div', {class:'prompt'}, q.prompt));
-  card.append(h('p', {class:'sub'}, q.sub));
+  card.append(h('div', {class:'prompt', lang: q.type === 'oral' ? 'en' : null}, q.prompt));
+  card.append(h('p', {class: q.type === 'oral' ? 'sub fr' : 'sub'}, q.sub));
+  if (q.type === 'oral') { oralCard(q, card); box.append(card); return; }
   const fb = h('div', {'aria-live':'polite'});
   let answered = false;
   const nextBtn = h('button', {class:'btn', onclick: next}, quiz.i === quiz.qs.length-1 ? 'Voir le score' : 'Suivant');
@@ -2123,7 +2452,7 @@ function next(){
   showQ(); window.scrollTo(0,0);
 }
 function quit(){
-  logSession(); quiz = null;
+  stopModel(); logSession(); quiz = null;
   if (state.tab === 'stats') { renderStats(); show('stats'); } else { renderHome(); show('home'); }
 }
 function showResult(){
@@ -2141,7 +2470,7 @@ function showResult(){
     card.append(h('h3', null, 'À revoir (' + missed.length + ')'),
       h('ul', {class:'miss'}, missed.map(r => h('li', null,
         h('div', {class:'q'}, r.q.prompt),
-        h('div', {class:'a'}, 'Réponse : ' + r.q.answerText + (r.given ? '   (ta réponse : ' + r.given + ')' : ''))))));
+        h('div', {class:'a'}, r.q.type === 'oral' ? r.q.sub + (r.given ? '   (compris : « ' + r.given + ' »)' : '') : 'Réponse : ' + r.q.answerText + (r.given ? '   (ta réponse : ' + r.given + ')' : ''))))));
   }
   const row = h('div', {class:'row'});
   const again = quiz.again, id = quiz.id, title = quiz.title;
@@ -2153,13 +2482,13 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='1f5190d0', APP_DATE='04/12/2026';
+const APP_VERSION='2cfcf077', APP_DATE='04/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
-  const verbs = sum(d => d.kind === 'verbs'), phrases = sum(d => d.section === 'tv' && d.kind === 'conj' && !d.mix);
+  const verbs = sum(d => d.kind === 'verbs'), phrases = sum(d => d.section === 'tv' && d.kind === 'conj' && !d.mix), oral = sum(d => d.kind === 'oral');
   const el = document.getElementById('lead');
-  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
+  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, ' + oral + ' phrases à répéter à voix haute avec correction, des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
 })();
 (function(){
   const b = document.getElementById('ver'); if (!b) return;
