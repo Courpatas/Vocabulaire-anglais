@@ -2262,9 +2262,8 @@ const SR_ERR = {
   'audio-capture': 'Le micro n\'est pas disponible. Vérifie qu\'une autre appli ne l\'utilise pas.',
   'aborted': 'Écoute interrompue. Réessaie.'
 };
-let oralNoRec = localStorage.getItem('oral:norec') === '1';
 async function startRecorder(){
-  if (oralNoRec || !navigator.mediaDevices || !window.MediaRecorder) return null;
+  if (!navigator.mediaDevices || !window.MediaRecorder) return null;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     const rec = new MediaRecorder(stream), chunks = [];
@@ -2294,25 +2293,24 @@ function oralCard(q, card){
     next();
   }
   function setBusy(b){ busy = b; micBtn.classList.toggle('on', b); micBtn.textContent = b ? '■ J\'ai fini' : (attempts ? '🎙 Réessayer' : '🎙 Répéter'); listenBtn.disabled = slowBtn.disabled = b; }
-  async function toggle(){
+  function toggle(){
     if (busy) { if (stopFn) stopFn(); return; }
     stopModel(); fb.replaceChildren(); live.textContent = 'Je t\'écoute…';
     if (!SR) return selfCheck();
+    // Sur iPhone, la reconnaissance doit démarrer tout de suite dans le geste (pas d'attente avant start),
+    // et sans autre prise du micro en parallèle : on n'enregistre donc pas la voix pendant la correction.
     setBusy(true);
-    const recorder = await startRecorder();
-    const fail = async err => {
-      const url = recorder && await recorder.stop();
-      if (err === 'audio-capture' && recorder) { oralNoRec = true; localStorage.setItem('oral:norec', '1'); setBusy(false); return toggle(); }
+    const fail = err => {
       setBusy(false); live.textContent = '';
-      fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'), h('div', null, SR_ERR[err] || ('Erreur de reconnaissance (' + err + ').'))));
-      if (url) myVoice = url, fb.append(voiceRow());
+      const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+      fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'),
+        h('div', null, SR_ERR[err] || 'La reconnaissance vocale n\'a pas pu démarrer.'),
+        h('div', {class:'ex'}, 'Code : ' + err + (standalone ? ' · appli installée' : ' · navigateur'))),
+        h('div', {class:'row'}, h('button', {class:'chip', onclick: selfCheck}, 'Continuer sans correction automatique')));
     };
     try {
-      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, async alts => {
-        const url = recorder && await recorder.stop(); if (url) myVoice = url;
-        setBusy(false); attempts++; grade(alts);
-      }, fail);
-    } catch(e) { fail('start'); }
+      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, alts => { setBusy(false); attempts++; grade(alts); }, fail);
+    } catch(e) { fail('start: ' + (e && e.message || e)); }
   }
   function grade(alts){
     const target = oralWords(q.prompt);
@@ -2482,7 +2480,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='2cfcf077', APP_DATE='04/12/2026';
+const APP_VERSION='df17bc9f', APP_DATE='04/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
