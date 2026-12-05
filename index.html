@@ -2311,7 +2311,7 @@ function oralCard(q, card){
       setBusy(false); live.textContent = '';
       const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
       fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'),
-        h('div', null, SR_ERR[err] || 'La reconnaissance vocale n\'a pas pu démarrer.'),
+        h('div', null, (err === 'aborted' && standalone) ? 'Sur iPhone, la reconnaissance vocale est souvent bloquée dans l\'appli installée sur l\'écran d\'accueil. Ouvre plutôt courpatas.github.io/Vocabulaire-anglais dans Safari pour cet exercice.' : (SR_ERR[err] || 'La reconnaissance vocale n\'a pas pu démarrer.')),
         h('div', {class:'ex'}, 'Code : ' + err + (standalone ? ' · appli installée' : ' · navigateur'))),
         h('div', {class:'row'}, h('button', {class:'chip', onclick: selfCheck}, 'Continuer sans correction automatique')));
     };
@@ -2485,7 +2485,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='3688b359', APP_DATE='04/12/2026';
+const APP_VERSION='3a7d509b', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
