@@ -2242,18 +2242,31 @@ const ORAL_TIPS = [
   [w => /[^s]s$/.test(w) && w.length > 3, 's', 's final : prononce-le bien, il porte le sens (pluriel, 3e personne).']
 ];
 const oralTips = w => ORAL_TIPS.filter(t => t[0](w));
-function oralListen(onInterim, onDone, onFail){
-  const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
-  let alts = [], ended = false;
+/* Safari sur iPhone n'accepte souvent qu'un seul objet de reconnaissance par page : en recréer un pour la phrase
+   suivante provoque « aborted ». On garde donc une seule instance, réutilisée à chaque phrase. */
+let oralRec = null, oralRecBusy = false;
+function oralListen(onInterim, onDone, onFail, fresh){
+  if (fresh && oralRec) { try { oralRec.abort(); } catch(e){} oralRec = null; oralRecBusy = false; }
+  if (!oralRec) { oralRec = new SR(); oralRec.lang = 'en-US'; oralRec.interimResults = true; oralRec.maxAlternatives = 1; oralRec.continuous = false; }
+  const r = oralRec;
+  let alts = [], ended = false, t = null;
+  const finish = cb => { if (ended) return; ended = true; clearTimeout(t); oralRecBusy = false; r.onresult = r.onerror = r.onend = null; cb(); };
   r.onresult = e => {
+    if (ended) return;
     const res = [...e.results], k = Math.max(...res.map(x => x.length));
     alts = []; for (let a = 0; a < k; a++) alts.push(res.map(x => x[Math.min(a, x.length - 1)].transcript).join(' ').trim());
     onInterim(alts[0]);
   };
-  r.onerror = e => { if (ended) return; ended = true; clearTimeout(t); onFail(e.error || 'error'); };
-  r.onend = () => { if (ended) return; ended = true; clearTimeout(t); alts.length ? onDone(alts) : onFail('no-speech'); };
-  const t = setTimeout(() => { try { r.stop(); } catch(e){} }, 15000);
-  r.start();
+  r.onerror = e => finish(() => onFail(e.error || 'error'));
+  r.onend = () => finish(() => alts.length ? onDone(alts) : onFail('no-speech'));
+  t = setTimeout(() => { try { r.stop(); } catch(e){} }, 15000);
+  if (oralRecBusy) { try { r.abort(); } catch(e){} }
+  oralRecBusy = true;
+  try { r.start(); } catch(e) {
+    // déjà démarrée (InvalidStateError) : on repart d'une instance neuve
+    oralRec = null; oralRecBusy = false; ended = true; clearTimeout(t);
+    return oralListen(onInterim, onDone, onFail, true);
+  }
   return () => { try { r.stop(); } catch(e){} };
 }
 const SR_ERR = {
@@ -2303,15 +2316,15 @@ function oralCard(q, card){
     // Sur iPhone, la reconnaissance doit démarrer tout de suite dans le geste (pas d'attente avant start),
     // et sans autre prise du micro en parallèle : on n'enregistre donc pas la voix pendant la correction.
     setBusy(true);
-    const go = () => { try {
-      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, alts => { setBusy(false); attempts++; grade(alts); }, fail);
+    const go = fresh => { try {
+      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, alts => { setBusy(false); attempts++; grade(alts); }, fail, fresh);
     } catch(e) { fail('start: ' + (e && e.message || e)); } };
     const fail = err => {
-      if (err === 'aborted' && !retried) { retried = true; live.textContent = 'Je relance l\'écoute…'; return setTimeout(go, 500); }
+      if (err === 'aborted' && !retried) { retried = true; live.textContent = 'Je relance l\'écoute…'; return setTimeout(() => go(true), 400); }
       setBusy(false); live.textContent = '';
       const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
       fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'),
-        h('div', null, (err === 'aborted' && standalone) ? 'Sur iPhone, la reconnaissance vocale est souvent bloquée dans l\'appli installée sur l\'écran d\'accueil. Ouvre plutôt courpatas.github.io/Vocabulaire-anglais dans Safari pour cet exercice.' : (SR_ERR[err] || 'La reconnaissance vocale n\'a pas pu démarrer.')),
+        h('div', null, SR_ERR[err] || 'La reconnaissance vocale n\'a pas pu démarrer.'),
         h('div', {class:'ex'}, 'Code : ' + err + (standalone ? ' · appli installée' : ' · navigateur'))),
         h('div', {class:'row'}, h('button', {class:'chip', onclick: selfCheck}, 'Continuer sans correction automatique')));
     };
@@ -2485,7 +2498,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='3a7d509b', APP_DATE='05/12/2026';
+const APP_VERSION='50219421', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
