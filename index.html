@@ -76,6 +76,23 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 details.memo{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
 details.memo summary{cursor:pointer;font:600 1rem var(--font-body)}
 .scroll{overflow-x:auto;margin-top:12px}
+details.memo h3{font:600 .95rem var(--font-body);margin:18px 0 0}
+details.memo table{min-width:720px}
+details.memo td ul{margin:0;padding-left:16px}
+details.memo td li{margin-bottom:4px}
+details.memo td .sub{color:var(--muted);margin-top:4px}
+details.memo td:last-child{font-style:italic;color:var(--muted)}
+details.memo .tips{font-size:.88rem;margin-top:8px}
+details.memo .tips p{margin:0}
+details.memo .tips ul{margin:4px 0 0;padding-left:18px}
+@media (max-width:640px){
+  details.memo table{min-width:0}
+  details.memo thead{display:none}
+  details.memo tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
+  details.memo td{display:block;border:0;padding:4px 0}
+  details.memo td:first-child{font-size:1rem;padding-top:6px}
+  details.memo td:not(:first-child)::before{content:attr(data-label);display:block;font:500 .68rem var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-style:normal;margin-bottom:2px}
+}
 table{border-collapse:collapse;width:100%;min-width:560px;font-size:.88rem}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font:500 .72rem var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -2172,25 +2189,65 @@ function selectDeck(d, row, keep){
   document.querySelectorAll('.deck').forEach(b => b.setAttribute('aria-pressed', b === row));
   renderConfig(); row.after(configEl);
 }
+/* Mémo des temps : tableaux de la note « Les temps » (cours avec Joseph), même notation.
+   Une ligne = [temps, construction, cas d'usage, indices]. **gras**, _italique_, \n = retour à la ligne. */
 const MEMO = [
-  ['Présent simple','sujet + base (+ s à la 3e pers.)','every day, usually, always, often','She works every day.'],
-  ['Présent continu','am / is / are + V-ing','now, at the moment, this week, Look!','I am working now.'],
-  ['Past simple','V-ed ou forme irrégulière','yesterday, last year, ago, in 2019','She visited Rome last year.'],
-  ['Past continuous','was / were + V-ing','while, when (action interrompue)','I was reading when you called.'],
-  ['Present perfect','have / has + participe passé','ever, never, just, already, yet, for, since','I have been to New York.'],
-  ['Futur avec will','will + base','décision spontanée, promesse, prévision sans preuve','I will help you.'],
-  ['Be going to','am / is / are going to + base','intention décidée, prévision avec indice','It is going to rain.'],
-  ['Futur planifié','présent continu','agenda, rendez-vous, voyage','We are leaving tomorrow.'],
-  ['Horaire officiel','présent simple','trains, programmes','The train leaves at 6 pm.'],
-  ['Future continuous','will be + V-ing','à tel moment futur','At 8 I will be working.'],
-  ['Future perfect','will have + participe passé','by + date','By next year I will have graduated.'],
-  ['Future perfect continuous','will have been + V-ing','by noon, for 5 hours','By noon I will have been driving for 6 hours.']
+  { t:'Les temps du présent', rows:[
+    ['**Présent simple**', 'Sujet + base verbale (+ -s à la 3e pers.)\n(I **work**, she **works**)',
+     '- **Habitudes** : _"She works every day."_\n- **Vérités générales** : _"The sun rises in the east."_\n- **Emploi du temps/horaires** : _"The train leaves at 8 PM."_',
+     'every day, usually, always, often, never, on Mondays'],
+    ['**Présent continu**', 'Sujet + **am/is/are** + verbe en -ing\n(I **am working**, she **is working**)',
+     '- **Actions en cours** : _"She is reading now."_\n- **Actions temporaires** : _"I’m staying with friends this week."_\n- **Projets futurs planifiés** : _"We’re traveling to Paris next month."_',
+     'now, right now, at the moment, this week, Look!, Listen!']],
+    tips:['Present Simple = habitudes, faits (🕒 régulier)'] },
+  { t:'Les temps du passé', rows:[
+    ['**Past simple ou prétérit**', 'Sujet + verbe au passé (+ -ed pour les verbes réguliers)\n_(I worked, she went)_',
+     '- Actions terminées dans le passé : _"She visited Rome last year."_\n- Séquence d’actions passées : _"He opened the door, turned on the light, and sat down."_\n- Habitudes passées : _"When I was young, I played piano."_',
+     'yesterday, last year, ago, in 2019, when I was young'],
+    ['**Present perfect**', 'Sujet + **have/has** + participe passé\n_(I have worked, she has gone)_',
+     '- Expérience de vie : _"I\'ve been to New York."_\n- Actions passées avec un lien au présent : _"She\'s just finished her homework."_\n- Actions récentes (sans précision de temps) : _"They\'ve moved house."_\n- Actions non terminées : _"I\'ve known her for years."_',
+     'ever, never, just, already, yet, so far, for, since'],
+    ['**Past continuous**', 'Sujet + **was/were** + verbe + **-ing**\n_(I was working, they were playing)_',
+     '- Action en cours dans le passé : _"I was reading when you called."_\n- Deux actions simultanées dans le passé : _"She was cooking while he was cleaning."_\n- Action longue interrompue par une action courte (souvent en past simple) : _"They were walking when it started to rain."_',
+     'while, when, at that moment, at this time yesterday']],
+    tips:['Past Simple = actions terminées, datées (📅 fini)',
+      'Present Perfect = lien passé-présent (⏳ expérience / conséquence actuelle)',
+      'Past continuous = décrire une action en cours à un moment précis du passé, souvent interrompue par une action plus courte (généralement en _past simple_). Il permet également de situer le contexte, décrire l’arrière-plan ou montrer deux actions simultanées dans le passé.'] },
+  { t:'Les temps du futur en anglais', icons:['⏰','⚙','🎯','🔎'], rows:[
+    ['🌞 **Future simple**', '**will + base verbale**\n_Ex : I will go_', '🔹 Décision spontanée\n🔹 Promesse / offre\n🔹 Prévision sans preuve\n➡ _It will rain tomorrow._', 'I think, probably, I promise, maybe'],
+    ['🚀 **Be going to**', '**am/is/are + going to + base verbale**\n_Ex : I’m going to study_', '🔹 Intention déjà décidée\n🔹 Prévision avec indices\n➡ _Look at those clouds! It’s going to rain._', 'Look!, this summer, next year (déjà décidé)'],
+    ['📅 **Present continuous (valeur future)**', '**am/is/are + V-ing**\n_Ex : I’m meeting John tonight_', '🔹 Action future déjà planifiée\n➡ _We’re leaving tomorrow morning._', 'tonight, tomorrow, next Monday (agenda, rdv)'],
+    ['🕒 **Simple present (valeur future)**', '**base verbale / -s à la 3e pers.**\n_Ex : The train leaves at 6 pm_', '🔹 Événements programmés, horaires officiels\n➡ _The meeting starts at 9._', 'at 6 pm, on Monday (horaires, programmes)'],
+    ['⏳ **Future continuous**', '**will be + V-ing**\n_Ex : I will be working at 8._', '🔹 Action en cours à un moment futur\n🔹 Politesse / question indirecte\n➡ _Will you be joining us?_', 'this time tomorrow, at 8 tomorrow'],
+    ['🏁 **Future perfect**', '**will have + participe passé**\n_Ex : I will have finished by 6._', '🔹 Action achevée avant un moment futur\n➡ _By next year, I will have graduated._', 'by + moment (by next year, by the time…)'],
+    ['🔄 **Future perfect continuous**', '**will have been + V-ing**\n_Ex : I will have been working for 5 hours._', '🔹 Action commencée dans le passé et toujours en cours à un moment futur\n➡ _By noon, I will have been driving for 6 hours._', 'by + moment + for + durée'],
+    ['🧾 **Be to + base verbale (formel)**', '**am/is/are + to + base verbale**\n_Ex : The president is to visit London._', '🔹 Plan officiel, ordre, instruction\n➡ _You are to report at 8 a.m._', 'annonce officielle, consigne']],
+    tipsTitle:'💡 Astuce mémotechnique',
+    tips:['**will** → futur neutre ou spontané : 💬 Je décide _maintenant_',
+      '**going to** → intention ou indice visible : 👀 C’est _déjà prévu_ ou _évident_',
+      '**present continuous** → plan personnel fixé : 📆 Agenda, rdv, voyage',
+      '**simple present** → programme officiel : 🕐 Horaires, emploi du temps'] }
 ];
+function memoInline(s){
+  return s.split(/(\*\*[^*]+\*\*|_[^_]+_)/).filter(Boolean).map(p =>
+    p.startsWith('**') ? h('b', null, p.slice(2, -2)) : p.length > 1 && p[0] === '_' && p.endsWith('_') ? h('i', null, p.slice(1, -1)) : document.createTextNode(p));
+}
+function memoCell(s){
+  const lines = s.split('\n');
+  if (lines.every(l => l.startsWith('- '))) return h('ul', null, lines.map(l => h('li', null, memoInline(l.slice(2)))));
+  return lines.map((l, i) => h('div', i ? {class:'sub'} : null, memoInline(l)));
+}
 function memoEl(){
   return h('details', {class:'memo'}, h('summary', null, 'Mémo des temps (cours avec Joseph)'),
-    h('div', {class:'scroll'}, h('table', null,
-      h('thead', null, h('tr', null, ['Temps','Forme','Indices','Exemple'].map(x => h('th', null, x)))),
-      h('tbody', null, MEMO.map(r => h('tr', null, r.map(x => h('td', null, x))))))));
+    MEMO.map(sec => {
+      const ic = sec.icons || ['','','',''];
+      return h('section', null, h('h3', null, sec.t),
+        h('div', {class:'scroll'}, h('table', null,
+          h('thead', null, h('tr', null, ['Temps','Construction','Cas d’usage','Indice'].map((x, i) => h('th', null, (ic[i] ? ic[i] + ' ' : '') + x)))),
+          h('tbody', null, sec.rows.map(r => h('tr', null, r.map((x, i) => h('td', {'data-label': ['Temps','Construction','Cas d’usage','Indice'][i]}, memoCell(x)))))))),
+        h('div', {class:'tips'}, h('p', null, h('b', null, sec.tipsTitle || '👉 Astuce rapide :')),
+          h('ul', null, sec.tips.map(t => h('li', null, memoInline(t))))));
+    }));
 }
 function renderHome(){
   const home = $('#home'); home.replaceChildren();
@@ -2746,7 +2803,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='6c448f15', APP_DATE='05/12/2026';
+const APP_VERSION='8c944973', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
