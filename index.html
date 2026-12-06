@@ -2290,6 +2290,29 @@ async function startRecorder(){
     }) };
   } catch(e) { return null; }
 }
+/* Bug de WebKit (Safari iPhone/iPad) : après une première dictée, le micro n'est plus rendu à la page
+   (« audio-capture » ou « aborted » dès la 2e phrase). Seul un rechargement de la page le libère.
+   On recharge donc la page entre deux écoutes, en gardant la série en cours dans sessionStorage. */
+const IS_WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Edg\/|Android/.test(navigator.userAgent);
+let oralHeard = false;
+const RESUME_KEY = 'oral:resume';
+function oralReloadIfNeeded(i, extra){
+  if (!IS_WEBKIT || !oralHeard) return false;
+  try {
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({t:Date.now(), deck: state.deck && state.deck.id, quiz:{qs:quiz.qs, i, results:quiz.results, id:quiz.id, title:quiz.title, mode:quiz.mode, retry:quiz.retry}, extra: extra || null}));
+  } catch(e) { return false; }
+  location.reload();
+  return true;
+}
+function oralResume(){
+  let r = null; try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY)); } catch(e){}
+  sessionStorage.removeItem(RESUME_KEY);
+  if (!r || Date.now() - r.t > 30*60*1000 || !r.quiz || !r.quiz.qs || r.quiz.i >= r.quiz.qs.length) return false;
+  state.tab = 'oral'; state.deck = deckById(r.deck) || null; renderNav();
+  quiz = {...r.quiz, logged:false, fromReload:true, again: () => { if (state.deck) start(); else quit(); }, resumed: r.extra};
+  show('quiz'); showQ();
+  return true;
+}
 function oralCard(q, card){
   let best = null, attempts = 0, stopFn = null, myVoice = null, busy = false;
   const live = h('div', {class:'live', 'aria-live':'polite'});
@@ -2305,11 +2328,13 @@ function oralCard(q, card){
     stopModel();
     const ok = !!best && best.ok;
     quiz.results.push({q, ok, given: best ? best.text : ''}); record(q.deckId, q.key, ok);
+    if (quiz.i + 1 < quiz.qs.length && oralReloadIfNeeded(quiz.i + 1)) return;
     next();
   }
   function setBusy(b){ busy = b; micBtn.classList.toggle('on', b); micBtn.textContent = b ? '■ J\'ai fini' : (attempts ? '🎙 Réessayer' : '🎙 Répéter'); listenBtn.disabled = slowBtn.disabled = b; }
   function toggle(){
     if (busy) { if (stopFn) stopFn(); return; }
+    if (SR && oralReloadIfNeeded(quiz.i, {best})) return;
     releaseAudio(); fb.replaceChildren(); live.textContent = 'Je t\'écoute…';
     if (!SR) return selfCheck();
     let retried = false;
@@ -2317,7 +2342,7 @@ function oralCard(q, card){
     // et sans autre prise du micro en parallèle : on n'enregistre donc pas la voix pendant la correction.
     setBusy(true);
     const go = fresh => { try {
-      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, alts => { setBusy(false); attempts++; grade(alts); }, fail, fresh);
+      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, alts => { oralHeard = true; setBusy(false); attempts++; grade(alts); }, fail, fresh);
     } catch(e) { fail('start: ' + (e && e.message || e)); } };
     const fail = err => {
       if (err === 'aborted' && !retried) { retried = true; live.textContent = 'Je relance l\'écoute…'; return setTimeout(() => go(true), 400); }
@@ -2325,7 +2350,7 @@ function oralCard(q, card){
       const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
       fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'),
         h('div', null, SR_ERR[err] || 'La reconnaissance vocale n\'a pas pu démarrer.'),
-        h('div', {class:'ex'}, 'Code : ' + err + (standalone ? ' · appli installée' : ' · navigateur'))),
+        h('div', {class:'ex'}, 'Code : ' + err + (standalone ? ' · appli installée' : ' · navigateur') + ' · v' + APP_VERSION)),
         h('div', {class:'row'}, h('button', {class:'chip', onclick: selfCheck}, 'Continuer sans correction automatique')));
     };
     go();
@@ -2371,7 +2396,11 @@ function oralCard(q, card){
     live.textContent = 'Enregistrement… touche « J\'ai fini » quand tu as terminé.';
   }
   card.append(h('div', {class:'row'}, listenBtn, slowBtn), h('div', {class:'row'}, micBtn), live, fb, h('div', {class:'row'}, nextBtn, skipBtn));
-  playModel(q, 1);
+  const resumed = quiz.resumed; quiz.resumed = null;
+  if (resumed && resumed.best) { best = resumed.best; attempts = 1; setBusy(false); nextBtn.hidden = false; skipBtn.hidden = true; }
+  // après un rechargement, Safari refuse la lecture automatique : on attend un toucher
+  if (!quiz.fromReload) playModel(q, 1);
+  else quiz.fromReload = false, live.textContent = 'Touche « Écouter » pour entendre la phrase, puis « Répéter ».';
 }
 function showQ(){
   const q = quiz.qs[quiz.i], box = $('#quiz'); box.replaceChildren();
@@ -2498,7 +2527,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='50219421', APP_DATE='05/12/2026';
+const APP_VERSION='f70b7544', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
@@ -2523,7 +2552,7 @@ const APP_VERSION='50219421', APP_DATE='05/12/2026';
     } catch(e) { label('Hors ligne · ' + APP_DATE); }
   };
 })();
-renderNav(); renderHome(); show('home'); setSync('local'); initCloud();
+renderNav(); if (!oralResume()) { renderHome(); show('home'); } setSync('local'); initCloud();
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
