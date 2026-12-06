@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .btn.danger{border-color:var(--bad);color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.hint{font:.85rem var(--font-mono);color:var(--muted)}
+.hint{font:.85rem var(--font-mono);color:var(--muted);white-space:pre-line}
 /* memo */
 details.memo{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
 details.memo summary{cursor:pointer;font:600 1rem var(--font-body)}
@@ -2131,7 +2131,7 @@ function questionsFor(deck, mode, items){
     } else if (deck.kind === 'conj') {
       q = { type:'type', tag: deck.tag || 'Conjugaison', prompt:it[0], sub:it[1],
         fields:[{label:'Ta réponse', answers: it[2].map(norm)}], explain: it[3] + (it[4] ? '\nTraduction : ' + it[4] : ''), answerText: it[2][0],
-        hint: it[2][0].split(' ')[0].slice(0,1) + ' … (' + it[2][0].split(' ').length + ' mot' + (it[2][0].split(' ').length > 1 ? 's' : '') + ')' };
+        hint: (deck.section === 'tv' && tenseHint(it) ? tenseHint(it) + '\n' : '') + 'Début : ' + it[2][0].split(' ')[0].slice(0,1) + ' … (' + it[2][0].split(' ').length + ' mot' + (it[2][0].split(' ').length > 1 ? 's' : '') + ')' };
     } else {
       let m = mode;
       if (m === 'mix') { const opts = ['en-fr','fr-en','write'].concat(clozeOf(it) ? ['cloze','cloze'] : []); m = opts[Math.floor(Math.random()*opts.length)]; }
@@ -2141,6 +2141,51 @@ function questionsFor(deck, mode, items){
     q.key = itemKey(it); q.deckId = deck.id;
     return q;
   });
+}
+/* Indices des exercices de temps : repris du mémo des temps (cours avec Joseph). */
+const TENSE_HINT = {
+  ps:   ['Présent simple', 'habitudes, faits (🕒 régulier)', 'Sujet + base verbale (+ -s à la 3e pers.)'],
+  pc:   ['Présent continu', 'action en cours ou temporaire', 'Sujet + am/is/are + verbe en -ing'],
+  pa:   ['Past simple', 'actions terminées, datées (📅 fini)', 'Sujet + verbe au passé (+ -ed pour les verbes réguliers)'],
+  pp:   ['Present perfect', 'lien passé-présent (⏳ expérience / conséquence actuelle)', 'Sujet + have/has + participe passé'],
+  ppc:  ['Present perfect continu', 'durée jusqu’à maintenant (⏳ lien passé-présent)', 'Sujet + have/has + been + V-ing'],
+  pco:  ['Past continuous', 'action en cours à un moment précis du passé, souvent interrompue par une action plus courte', 'Sujet + was/were + verbe + -ing'],
+  fs:   ['Future simple', '💬 Je décide maintenant : décision spontanée, promesse / offre, prévision sans preuve', 'will + base verbale'],
+  fg:   ['Be going to', '👀 C’est déjà prévu ou évident : intention déjà décidée, prévision avec indices', 'am/is/are + going to + base verbale'],
+  fpc:  ['Present continuous (valeur future)', '📆 Agenda, rdv, voyage : action future déjà planifiée', 'am/is/are + V-ing'],
+  fsp:  ['Simple present (valeur future)', '🕐 Horaires, emploi du temps', 'base verbale / -s à la 3e pers.'],
+  fc:   ['Future continuous', 'action en cours à un moment futur', 'will be + V-ing'],
+  fp:   ['Future perfect', 'action achevée avant un moment futur', 'will have + participe passé'],
+  fpcc: ['Future perfect continuous', 'action commencée et toujours en cours à un moment futur', 'will have been + V-ing']
+};
+const TENSE_DEF = new WeakMap();
+DECKS.forEach(d => { const t = {pcPS:'ps', pcPA:'pa'}[d.id]; if (t) d.items.forEach(it => TENSE_DEF.set(it, t)); });
+const SIGNALS = ['every day','every week','every morning','every sunday','usually','always','often','never','sometimes','rarely','right now','now','at the moment','currently','this week','these days','Look!','Listen!',
+  'yesterday','last night','last week','last month','last year','last summer','ago','when I was','ever','just','already','yet','so far','recently','lately','for','since','how long','while','when','at this time yesterday',
+  'this time next week','this time tomorrow','tomorrow','tonight','next week','next month','next year','next monday','next summer','by the time','by next','by the end','by noon','I think','probably','I promise','perhaps'];
+const FUT = /\b(tomorrow|tonight|next|on (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|this (evening|weekend|afternoon)|in (june|july|august|the summer))\b/i;
+function tenseOf(it){
+  const s = it[0], all = it[2].map(a => a.toLowerCase()), a = all[0], ex = (it[3] || '').toLowerCase(), has = re => all.some(x => re.test(x));
+  if (TENSE_DEF.has(it)) return [TENSE_DEF.get(it)];
+  if (/will have been \w+ing/.test(a)) return ['fpcc'];
+  if (/(will|'ll|\bll|won't) have\b/.test(a)) return ['fp'];
+  if (/(will|'ll|\bll|won't) be \w+ing\b/.test(a)) return ['fc'];
+  if (/\b(will|won't|wont)\b|'ll\b|^ll\b/.test(a)) return ['fs'];
+  if (has(/going to/)) return has(/^(?!.*going to).*\b(am|is|are|isn't|aren't|'m|'re)\b.*\w+ing\b/) ? ['fg','fpc'] : ['fg'];
+  if (/\b(was|were|wasn't|weren't)\b.*\w+ing\b/.test(a)) return ['pco'];
+  if (/\b(have|has|haven't|hasn't)\b.*\bbeen \w+ing\b|'ve been \w+ing/.test(a)) return ['ppc'];
+  if (/\b(have|has|haven't|hasn't)\b|'ve\b/.test(a) && !/\b(have|has) to\b/.test(a)) return ['pp'];
+  if (/\b(am|is|are|isn't|aren't)\b.*\w+ing\b|'(m|re)\b.*\w+ing\b/.test(a)) return [FUT.test(s) ? 'fpc' : 'pc'];
+  if (/horaire|programm/.test(ex)) return ['fsp'];
+  if (/past simple|prétérit|passé|last|ago|yesterday/.test(ex + ' ' + s.toLowerCase()) || /\b(did|didn't)\b/.test(a)) return ['pa'];
+  if (/présent simple|present simple/.test(ex) || /\b(do|does|don't|doesn't)\b/.test(a)) return ['ps'];
+  return null;
+}
+function tenseHint(it){
+  const t = tenseOf(it); if (!t) return null;
+  const lines = t.map(k => { const [n, u, c] = TENSE_HINT[k]; return n + ' = ' + u + '\nConstruction : ' + c; });
+  const s = it[0].replace(/\(.*?\)/g, ''), dur = t.some(k => /^(pp|ppc|fpcc)$/.test(k)), sig = SIGNALS.filter(w => (dur || !/^(for|since|how long)$/.test(w)) && (t[0] === 'pco' || !/^(when|while)$/.test(w))).find(w => new RegExp('(^|[^a-z])' + w.replace(/[!?.]/g, m => '\\' + m) + '($|[^a-z])', 'i').test(s));
+  return (t.length > 1 ? lines.join('\nou\n') : lines[0]) + (sig ? '\nRepère dans la phrase : « ' + sig + ' »' : '');
 }
 function buildQuiz(deck, mode, count){ return questionsFor(deck, mode, shuffle(pick(deck, count || deck.items.length))); }
 
@@ -2803,7 +2848,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='8c944973', APP_DATE='05/12/2026';
+const APP_VERSION='83d098ae', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
