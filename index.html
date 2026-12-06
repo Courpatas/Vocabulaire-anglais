@@ -1634,7 +1634,7 @@ to show up ~ se présenter, arriver ~ He didn't show up. ~ show up
 })();
 
 
-/* Phrases à répéter (onglet « Répéter »). Une ligne : anglais | français. « @id|titre|description » ouvre une nouvelle série.
+/* Phrases à répéter (onglet « Répéter »). Une ligne : anglais | français. « @id|titre|description|groupe? » ouvre une nouvelle série.
    Après un ajout : lancer tools/audio.py (crée les mp3 manquants dans audio/), puis node bump.mjs. */
 const ORAL_TEXT = `
 @quotidien|Conversations du quotidien|Phrases courantes pour parler de sa journée, demander, proposer.
@@ -1742,13 +1742,65 @@ Both of them were born in the north.|Tous les deux sont nés dans le nord.
 It's a bit cold, but the view is beautiful.|Il fait un peu froid, mais la vue est magnifique.
 Is it hot or cold where you live?|Fait-il chaud ou froid là où tu vis ?
 We usually eat lunch together at noon.|Nous déjeunons généralement ensemble à midi.
+@tedx1|Curiosité, sport et dépassement|Phrases des talks d'Aravind Srinivas (IA et curiosité), Ray Zahab (pôle Sud) et Alexi Pappas (mauvais jours).|Phrases des talks TEDx
+I never dropped out of college. In fact, I kept going.|Je n'ai jamais abandonné mes études. En fait, j'ai continué.
+My curiosity led me to another question.|Ma curiosité m'a mené vers une autre question.
+Humans are always curious.|Les humains sont toujours curieux.
+I needed to figure all these things out.|Je devais comprendre toutes ces choses.
+I had an endless set of questions.|J'avais une quantité infinie de questions.
+You had to be someone who could afford it.|Il fallait être quelqu'un qui pouvait se le permettre.
+Relentless questioning is something fundamentally human.|Le questionnement incessant est quelque chose de fondamentalement humain.
+This is such a profound shift in human history.|C'est un changement tellement profond dans l'histoire humaine.
+Wisdom comes from realizing how little we know.|La sagesse vient du fait de réaliser à quel point on en sait peu.
+I stood there beside two very good friends of mine.|Je me tenais là, aux côtés de deux très bons amis à moi.
+You'll be in a massive headwind.|Vous aurez un énorme vent de face.
+Look at the horizon. Yes, it's uphill the entire way.|Regardez l'horizon. Oui, ça monte tout du long.
+We are capable of doing anything we set our minds to.|Nous sommes capables de faire tout ce que nous décidons de faire.
+He inspired me with his actions.|Il m'a inspiré par ses actes.
+We would be blogging, telling stories.|Nous allions tenir un blog et raconter des histoires.
+And do you get along? I certainly hope so.|Et vous vous entendez bien ? Je l'espère bien.
+I was living a very sedentary lifestyle.|Je menais une vie très sédentaire.
+I begged my watch to change its mind.|J'ai supplié ma montre de changer d'avis.
+I couldn't hit my splits in a very important workout.|Je n'arrivais pas à tenir mes temps de passage lors d'un entraînement très important.
+But I didn't give up.|Mais je n'ai pas abandonné.
+It's a bad day. It's not a bad life.|C'est une mauvaise journée. Ce n'est pas une mauvaise vie.
+I broke a national record and ran a personal best.|J'ai battu un record national et réalisé mon meilleur temps.
+I kept moving however I could.|J'ai continué à avancer comme je pouvais.
+Was I even worth it?|Est-ce que j'en valais seulement la peine ?
+You might need to dial things back.|Tu as peut-être besoin de lever le pied.
+That might mean that you are doing something unsustainable.|Cela pourrait vouloir dire que tu fais quelque chose d'intenable.
+@tedx2|Santé, science et société|Phrases des talks sur le sucre, les glucides, la marche, le parkour, l'IA, les récifs coralliens et les mobile homes.|Phrases des talks TEDx
+Maybe I've been setting up a false dichotomy all along.|Peut-être ai-je construit une fausse opposition depuis le début.
+The ocean is teeming with life.|L'océan regorge de vie.
+I caught a glimpse of her before she left.|Je l'ai aperçue un instant avant qu'elle parte.
+Exercise influences health as much as diet.|L'exercice influence la santé autant que l'alimentation.
+That was a trick question!|C'était une question piège !
+Potatoes are rich in starch.|Les pommes de terre sont riches en amidon.
+I have a craving for chocolate.|J'ai une envie folle de chocolat.
+I crave sugar in the afternoon.|J'ai envie de sucre l'après-midi.
+Helping others gives you that fuzzy feeling inside.|Aider les autres procure cette douce chaleur intérieure.
+It's on the tip of my tongue.|Je l'ai sur le bout de la langue.
+I try to avoid sugar.|J'essaie d'éviter le sucre.
+She walked at a brisk pace.|Elle marchait d'un pas vif.
+Stress is thought to trigger headaches.|On pense que le stress déclenche des maux de tête.
+This medicine will ease the pain.|Ce médicament va atténuer la douleur.
+Vaults save time, build confidence, and they look pretty cool.|Les sauts font gagner du temps, donnent confiance, et ils ont plutôt la classe.
+The situation was pretty awkward.|La situation était assez gênante.
+Let's address these critical gaps one by one.|Abordons ces lacunes essentielles une par une.
+But there's a catch.|Mais il y a un hic.
+Demand has outstripped supply.|La demande a dépassé l'offre.
+She's too stubborn to admit she's wrong.|Elle est trop têtue pour admettre qu'elle a tort.
+In the midst of all this chaos, she stayed calm.|Au milieu de tout ce chaos, elle est restée calme.
+He works for minimum wage.|Il travaille au salaire minimum.
+The system is complicated, and that's by design.|Le système est compliqué, et c'est voulu.
+They're trying to get a loan from the bank.|Ils essaient d'obtenir un prêt auprès de la banque.
 `;
 (function(){
   let d = null;
   ORAL_TEXT.trim().split('\n').forEach(l => {
     l = l.trim(); if (!l) return;
     const p = l.split('|').map(x => x.trim());
-    if (l[0] === '@') { d = { id:'oral_' + p[0].slice(1), section:'oral', group:'Répéter à voix haute', tag:'Répétition', title:p[1], desc:p[2], kind:'oral', items:[] }; DECKS.push(d); }
+    if (l[0] === '@') { d = { id:'oral_' + p[0].slice(1), section:'oral', group: p[3] || 'Répéter à voix haute', tag:'Répétition', title:p[1], desc:p[2], kind:'oral', items:[] }; DECKS.push(d); }
     else d.items.push([p[0], p[1]]);
   });
 })();
@@ -2601,7 +2653,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='4e693ed4', APP_DATE='05/12/2026';
+const APP_VERSION='739baf01', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));

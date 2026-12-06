@@ -23,7 +23,7 @@ Appli web installable (PWA) de FD pour apprendre l'anglais, en français. Héber
     - `conj` : items `[phrase à trou, indice, [réponses acceptées], explication, traduction?]` (réponses déjà normalisées : minuscules, sans ponctuation).
     - `verbs` : items `[infinitif, français, prétérit, participe passé, [phrase présent, past simple, present perfect]]`.
     - `match` : items `[anglais, français]`, joués par séries de 6 (`counts` personnalise les choix de longueur).
-    - `oral` : items `[phrase anglaise, traduction]`, écrits dans `ORAL_TEXT` (`anglais | français`, `@id|titre|description` ouvre une série).
+    - `oral` : items `[phrase anglaise, traduction]`, écrits dans `ORAL_TEXT` (`anglais | français`, `@id|titre|description|groupe?` ouvre une série ; groupe par défaut « Répéter à voix haute », ex. « Phrases des talks TEDx »).
       L'appli joue `audio/<hash>.mp3`, enregistre FD (arrêt auto après un silence), transcrit avec le moteur intégré puis compare mot à mot avec la phrase.
       Moteur intégré : Whisper tiny.en (`models/whisper/`, ONNX int8) exécuté par onnxruntime-web (`vendor/ort/`), téléchargé au premier usage puis gardé par `sw.js` dans le cache `anglais-moteur-1`.
       Ne pas revenir à la Dictée de Safari (webkitSpeechRecognition) : sur iPhone elle ne marche qu'une fois par page (bug WebKit).
