@@ -168,7 +168,7 @@ td:first-child{font-weight:600;white-space:nowrap}
 .ver{font:500 .7rem var(--font-mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 10px;min-height:32px;cursor:pointer}
 .ver.ok{color:var(--ok);border-color:var(--ok)}
 .tab{font-size:.85rem}
-@media (max-width:440px){.tab{font-size:.78rem;padding:9px 4px}}
+@media (max-width:440px){.tab{font-size:.74rem;padding:9px 2px}}
 .sub.fr{font-size:1.05rem;margin-top:-10px}
 .btn.mic{min-width:200px;min-height:56px;font-size:1.1rem}
 .btn.mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -179,6 +179,7 @@ td:first-child{font-weight:600;white-space:nowrap}
 .said .w.bad{color:var(--bad);background:var(--surface);text-decoration:underline wavy}
 .said .w.miss{color:var(--muted);text-decoration:line-through}
 .said .w small{font:500 .72rem var(--font-mono);color:var(--muted);text-decoration:none}
+.trh{margin:12px 0 2px;font:600 .74rem var(--font-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:240px}
 .meter i{display:block;height:100%;width:0;background:var(--bad);transition:width .1s}
 .tips{margin:8px 0 0;padding-left:18px;font-size:.92rem}
@@ -1914,6 +1915,222 @@ As soon as I hear from her, I'll let you know.|Dès que j'ai de ses nouvelles, j
     else d.items.push([p[0], p[1]]);
   });
 })();
+const TRAD_TEXT = `
+@quotidien|Vie quotidienne et voyage|Phrases de Répéter : discuter, demander, voyager, faire du sport, présenter sa recherche.
+How was your day at work?|Comment s'est passée ta journée au travail ?|How was work today?
+I'm running a little late, sorry.|J'ai un peu de retard, désolé.|Sorry, I'm a little late.|Sorry, I'm running a bit late.
+Could you say that again, please?|Pourrais-tu répéter, s'il te plaît ?|Could you repeat that, please?|Can you repeat, please?
+What do you usually do on weekends?|Qu'est-ce que tu fais d'habitude le week-end ?|What do you usually do at the weekend?
+I haven't seen you in ages!|Ça fait une éternité que je ne t'ai pas vu !|I haven't seen you for ages!|Long time no see!
+Let me know if you need any help.|Dis-moi si tu as besoin d'aide.|Tell me if you need help.|Tell me if you need any help.
+I'm not sure I understand what you mean.|Je ne suis pas sûr de comprendre ce que tu veux dire.
+Do you want to grab a coffee later?|Tu veux aller prendre un café plus tard ?|Do you want to get a coffee later?|Do you want to have a coffee later?
+It depends on the weather tomorrow.|Ça dépend du temps qu'il fera demain.
+I've been really busy this week.|J'ai été vraiment occupé cette semaine.|I was really busy this week.
+That sounds like a great idea.|Ça a l'air d'être une excellente idée.|That sounds like an excellent idea.|That seems like a great idea.
+Sorry, I didn't catch your name.|Désolé, je n'ai pas saisi ton nom.|Sorry, I didn't get your name.
+We should get together more often.|On devrait se voir plus souvent.|We should see each other more often.|We should meet more often.
+I'm looking forward to the holidays.|J'ai hâte d'être en vacances.|I can't wait for the holidays.|I'm looking forward to being on holiday.
+Don't worry, it's not a big deal.|Ne t'inquiète pas, ce n'est pas grave.|Don't worry, it's not serious.|Don't worry, it doesn't matter.
+I would rather stay at home tonight.|Je préférerais rester à la maison ce soir.|I'd prefer to stay at home tonight.|I'd rather stay home tonight.
+Can you help me carry these boxes?|Tu peux m'aider à porter ces cartons ?
+Thanks for your patience.|Merci pour ta patience.
+Is breakfast included in the price?|Le petit déjeuner est-il compris dans le prix ?
+Excuse me, how do I get to the train station?|Excusez-moi, comment puis-je aller à la gare ?|Excuse me, how can I get to the station?|Excuse me, how do I get to the station?
+Could we have the bill, please?|Pourrions-nous avoir l'addition, s'il vous plaît ?|Could we have the check, please?|Can we have the bill, please?
+Is there a pharmacy near here?|Y a-t-il une pharmacie près d'ici ?|Is there a pharmacy nearby?
+I'm allergic to peanuts.|Je suis allergique aux cacahuètes.
+Can I pay by card?|Est-ce que je peux payer par carte ?|Can I pay with a card?|Can I pay by credit card?
+Where can I buy a ticket?|Où est-ce que je peux acheter un billet ?
+The air conditioning in my room isn't working.|La climatisation de ma chambre ne fonctionne pas.|The air conditioning in my room doesn't work.
+I think I've lost my luggage.|Je crois que j'ai perdu mes bagages.|I think I lost my luggage.
+How long does it take to get there?|Combien de temps faut-il pour y aller ?
+Could you recommend a good restaurant?|Pourriez-vous me recommander un bon restaurant ?
+Is this seat taken?|Cette place est-elle prise ?|Is this seat free?
+Could you write it down for me?|Pourriez-vous me l'écrire ?|Could you write it for me?
+We're just looking, thank you.|Nous regardons seulement, merci.
+Is it within walking distance?|Est-ce qu'on peut y aller à pied ?|Can we walk there?|Can we go there on foot?
+We need to warm up before we start.|Nous devons nous échauffer avant de commencer.|We need to warm up before starting.
+I twisted my ankle during the match.|Je me suis tordu la cheville pendant le match.|I twisted my ankle during the game.
+Drinking enough water is really important.|Boire assez d'eau est vraiment important.
+Getting enough sleep helps you recover faster.|Dormir suffisamment aide à récupérer plus vite.|Sleeping enough helps you recover faster.
+You should listen to your body and rest.|Tu devrais écouter ton corps et te reposer.
+My research focuses on physical activity in schools.|Ma recherche porte sur l'activité physique à l'école.|My research is about physical activity at school.|My research focuses on physical activity at school.
+These results should be interpreted with caution.|Ces résultats doivent être interprétés avec prudence.|These results must be interpreted with caution.
+@temps|Phrases par temps|Présent, passé et futur : choisis le bon temps en parlant.
+I usually wake up early during the week.|D'habitude, je me lève tôt en semaine.|I usually get up early during the week.
+She works from home on Fridays.|Elle travaille à la maison le vendredi.|She works at home on Fridays.
+He doesn't drink coffee in the evening.|Il ne boit pas de café le soir.
+My brother plays football every weekend.|Mon frère joue au football tous les week-ends.
+I always take the bus to work.|Je prends toujours le bus pour aller au travail.|I always take the bus to go to work.
+She never forgets my birthday.|Elle n'oublie jamais mon anniversaire.
+I'm reading a really good book at the moment.|Je lis un très bon livre en ce moment.
+She's talking on the phone right now.|Elle est au téléphone en ce moment.|She's on the phone right now.
+We're staying with friends this week.|Nous logeons chez des amis cette semaine.
+It's getting colder and colder.|Il fait de plus en plus froid.
+They're building a new school near my house.|Ils construisent une nouvelle école près de chez moi.
+I've just finished my homework.|Je viens de finir mes devoirs.
+Have you ever been to Canada?|Tu es déjà allé au Canada ?
+We haven't decided yet.|Nous n'avons pas encore décidé.
+I've known him since we were kids.|Je le connais depuis que nous sommes enfants.
+They've lived here for a long time.|Ils habitent ici depuis longtemps.|They've been living here for a long time.
+I've been learning English for a few months.|J'apprends l'anglais depuis quelques mois.
+She's been waiting for you all morning.|Elle t'attend depuis toute la matinée.
+We went to the beach yesterday.|Nous sommes allés à la plage hier.
+I didn't sleep well last night.|Je n'ai pas bien dormi la nuit dernière.
+Did you enjoy the film?|Le film t'a plu ?|Did you like the film?
+He moved to London a few years ago.|Il a déménagé à Londres il y a quelques années.
+When I was a child, I lived in the countryside.|Quand j'étais enfant, je vivais à la campagne.|When I was a child, I used to live in the countryside.
+She called me as soon as she arrived.|Elle m'a appelé dès qu'elle est arrivée.
+Where did you spend your holidays?|Où as-tu passé tes vacances ?
+I was cooking when the phone rang.|J'étais en train de cuisiner quand le téléphone a sonné.
+It was raining when we left the house.|Il pleuvait quand nous sommes partis de la maison.
+They were watching TV while I was studying.|Ils regardaient la télé pendant que j'étudiais.
+When I arrived, the train had already left.|Quand je suis arrivé, le train était déjà parti.
+He realized he had forgotten his passport.|Il s'est rendu compte qu'il avait oublié son passeport.
+I think it will rain tomorrow.|Je pense qu'il va pleuvoir demain.
+I promise I won't tell anyone.|Je te promets que je ne le dirai à personne.
+I'm going to learn to swim this summer.|Je vais apprendre à nager cet été.
+Be careful, you're going to fall!|Fais attention, tu vas tomber !
+I'm meeting my sister for lunch tomorrow.|Je déjeune avec ma sœur demain.|I'm having lunch with my sister tomorrow.
+What are you doing this evening?|Qu'est-ce que tu fais ce soir ?
+They're getting married in June.|Ils se marient en juin.
+By the end of the year, I'll have finished my thesis.|D'ici la fin de l'année, j'aurai fini ma thèse.
+I'll call you when I get home.|Je t'appellerai quand je serai rentré.
+If it's sunny, we'll have a picnic.|S'il fait beau, nous ferons un pique-nique.|If the weather is nice, we'll have a picnic.|If it's nice, we'll have a picnic.
+@tedx|Phrases des talks TEDx|Curiosité, sport, santé et société : les phrases des talks de Répéter.
+I never dropped out of college. In fact, I kept going.|Je n'ai jamais abandonné mes études. En fait, j'ai continué.|I never dropped out of college. Actually, I kept going.
+My curiosity led me to another question.|Ma curiosité m'a mené vers une autre question.
+Humans are always curious.|Les humains sont toujours curieux.
+I needed to figure all these things out.|Je devais comprendre toutes ces choses.|I had to understand all these things.|I needed to understand all these things.
+I had an endless set of questions.|J'avais une quantité infinie de questions.|I had endless questions.
+Relentless questioning is something fundamentally human.|Le questionnement incessant est quelque chose de fondamentalement humain.
+This is such a profound shift in human history.|C'est un changement tellement profond dans l'histoire humaine.|This is such a profound change in human history.
+Wisdom comes from realizing how little we know.|La sagesse vient du fait de réaliser à quel point on en sait peu.
+You'll be in a massive headwind.|Vous aurez un énorme vent de face.|You'll have a massive headwind.
+We are capable of doing anything we set our minds to.|Nous sommes capables de faire tout ce que nous décidons de faire.|We can do anything we set our minds to.
+He inspired me with his actions.|Il m'a inspiré par ses actes.|He inspired me through his actions.
+I was living a very sedentary lifestyle.|Je menais une vie très sédentaire.|I was living a very sedentary life.|I had a very sedentary lifestyle.
+But I didn't give up.|Mais je n'ai pas abandonné.
+It's a bad day. It's not a bad life.|C'est une mauvaise journée. Ce n'est pas une mauvaise vie.
+I kept moving however I could.|J'ai continué à avancer comme je pouvais.|I kept moving forward however I could.
+Was I even worth it?|Est-ce que j'en valais seulement la peine ?
+You might need to dial things back.|Tu as peut-être besoin de lever le pied.|Maybe you need to slow down.|You might need to slow down.
+That might mean that you are doing something unsustainable.|Cela pourrait vouloir dire que tu fais quelque chose d'intenable.
+The ocean is teeming with life.|L'océan regorge de vie.|The ocean is full of life.
+I caught a glimpse of her before she left.|Je l'ai aperçue un instant avant qu'elle parte.
+Exercise influences health as much as diet.|L'exercice influence la santé autant que l'alimentation.
+That was a trick question!|C'était une question piège !
+Potatoes are rich in starch.|Les pommes de terre sont riches en amidon.
+I have a craving for chocolate.|J'ai une envie folle de chocolat.|I'm craving chocolate.
+It's on the tip of my tongue.|Je l'ai sur le bout de la langue.
+I try to avoid sugar.|J'essaie d'éviter le sucre.
+She walked at a brisk pace.|Elle marchait d'un pas vif.|She was walking at a brisk pace.
+Stress is thought to trigger headaches.|On pense que le stress déclenche des maux de tête.|People think stress triggers headaches.
+This medicine will ease the pain.|Ce médicament va atténuer la douleur.
+The situation was pretty awkward.|La situation était assez gênante.
+But there's a catch.|Mais il y a un hic.
+Demand has outstripped supply.|La demande a dépassé l'offre.|Demand has exceeded supply.
+She's too stubborn to admit she's wrong.|Elle est trop têtue pour admettre qu'elle a tort.
+In the midst of all this chaos, she stayed calm.|Au milieu de tout ce chaos, elle est restée calme.|In the middle of all this chaos, she stayed calm.
+He works for minimum wage.|Il travaille au salaire minimum.|He works on minimum wage.
+The system is complicated, and that's by design.|Le système est compliqué, et c'est voulu.|The system is complicated, and that's on purpose.
+They're trying to get a loan from the bank.|Ils essaient d'obtenir un prêt auprès de la banque.
+I begged my watch to change its mind.|J'ai supplié ma montre de changer d'avis.
+And do you get along? I certainly hope so.|Et vous vous entendez bien ? Je l'espère bien.
+Let's address these critical gaps one by one.|Abordons ces lacunes essentielles une par une.
+@vocab1|Vocabulaire : talks et thèse|Les phrases d'exemple des fiches TEDx et thèse.
+He decided to drop out of college.|Il a décidé d'abandonner ses études.|He decided to drop out of university.
+Curiosity is innate in children.|La curiosité est innée chez les enfants.
+Wisdom comes with age.|La sagesse vient avec l'âge.
+It is hard to keep track of every expense.|C'est difficile de garder une trace de chaque dépense.|It is difficult to keep track of every expense.
+I can't afford a new bike.|Je n'ai pas les moyens de m'acheter un nouveau vélo.|I can't afford to buy a new bike.
+Check your gear before the race.|Vérifie ton équipement avant la course.|Check your equipment before the race.
+Do you get along with your teammates?|Tu t'entends bien avec tes coéquipiers ?
+Set clear boundaries at work.|Fixe des limites claires au travail.
+This pace is unsustainable.|Ce rythme est intenable.
+Trust is the bedrock of any team.|La confiance est le socle de toute équipe.|Trust is the foundation of any team.|Trust is the foundation of every team.
+The market was teeming with people.|Le marché grouillait de monde.|The market was full of people.|The market was crowded.
+The result was somewhat surprising.|Le résultat était assez surprenant.|The result was quite surprising.
+We need to tackle this problem.|Nous devons nous attaquer à ce problème.
+My brother is very stubborn.|Mon frère est très têtu.
+We need affordable housing.|Nous avons besoin de logements abordables.
+The team lacks experience.|L'équipe manque d'expérience.
+Meanwhile, the kids were playing.|Pendant ce temps, les enfants jouaient.
+Children thrive when they feel safe.|Les enfants s'épanouissent quand ils se sentent en sécurité.
+We should embrace change instead of fearing it.|Nous devrions accueillir le changement au lieu de le craindre.|We should embrace change instead of being afraid of it.
+Good teachers foster curiosity.|Les bons enseignants encouragent la curiosité.|Good teachers encourage curiosity.
+He grew up in hardship.|Il a grandi dans la difficulté.|He grew up in difficult conditions.
+Every choice involves a trade-off.|Chaque choix implique un compromis.
+How do you cope with stress?|Comment gères-tu le stress ?|How do you deal with stress?|How do you manage stress?
+Loneliness affects physical health.|La solitude affecte la santé physique.
+The only drawback is the price.|Le seul inconvénient, c'est le prix.
+Constant criticism can undermine confidence.|Les critiques constantes peuvent saper la confiance.
+There is still a stigma around mental health.|Il y a encore une stigmatisation autour de la santé mentale.
+Many people take for granted that they can walk.|Beaucoup de gens trouvent normal de pouvoir marcher.
+The diagnosis was a wake-up call.|Le diagnostic a été un signal d'alarme.
+Policy-makers often underestimate local constraints.|Les décideurs sous-estiment souvent les contraintes locales.|Decision makers often underestimate local constraints.
+Cost is a major barrier to participation.|Le coût est un frein majeur à la participation.|Cost is a major obstacle to participation.
+Grassroots sport relies heavily on volunteers.|Le sport amateur repose beaucoup sur les bénévoles.|Amateur sport relies heavily on volunteers.
+Informed consent was obtained before each interview.|Le consentement éclairé a été recueilli avant chaque entretien.
+The findings suggest a gap between policy and practice.|Les résultats suggèrent un écart entre les politiques et la pratique.|The results suggest a gap between policy and practice.
+The data did not support our hypothesis.|Les données n'ont pas confirmé notre hypothèse.|The data did not confirm our hypothesis.
+The case study focuses on a single school.|L'étude de cas porte sur une seule école.|The case study focuses on one school.
+Ethical approval was obtained before the fieldwork.|L'accord éthique a été obtenu avant le travail de terrain.
+It is hard to interpret these results.|Il est difficile d'interpréter ces résultats.|It is difficult to interpret these results.
+A top-down approach ignores local realities.|Une approche descendante ignore les réalités locales.
+Reliability means obtaining consistent results.|La fiabilité, c'est obtenir des résultats constants.|Reliability means getting consistent results.
+@vocab2|Vocabulaire : sport, santé, voyage, quotidien|Les phrases d'exemple des fiches sport, corps, voyage, quotidien et expressions.
+The water is cold, so I wear a wetsuit.|L'eau est froide, alors je porte une combinaison.
+I forgot my goggles.|J'ai oublié mes lunettes de natation.|I forgot my swimming goggles.
+Never skip the warm-up.|Ne saute jamais l'échauffement.
+Stretching prevents injuries.|Les étirements préviennent les blessures.
+I kept a steady pace.|J'ai gardé un rythme régulier.|I kept a regular pace.
+The match ended in a draw.|Le match s'est terminé par un match nul.|The game ended in a draw.|The match ended in a tie.
+We went hiking in the mountains.|Nous sommes allés faire de la randonnée en montagne.
+Always wear a helmet when cycling.|Porte toujours un casque à vélo.|Always wear a helmet when you ride a bike.
+The current was strong near the reef.|Le courant était fort près du récif.
+Recovery is as important as training.|La récupération est aussi importante que l'entraînement.
+My knee hurts when I run.|J'ai mal au genou quand je cours.
+My neck is stiff this morning.|J'ai le cou raide ce matin.|I have a stiff neck this morning.
+I caught a cold.|J'ai attrapé un rhume.
+I have a terrible headache.|J'ai un mal de tête terrible.
+The doctor wrote me a prescription.|Le médecin m'a fait une ordonnance.|The doctor gave me a prescription.
+I keep sneezing.|Je n'arrête pas d'éternuer.|I can't stop sneezing.
+I felt dizzy after standing up too fast.|J'ai eu la tête qui tourne après m'être levé trop vite.|I felt dizzy after I stood up too fast.|I felt dizzy after getting up too fast.
+I woke up with a sore throat.|Je me suis réveillé avec un mal de gorge.
+It hurts to swallow.|J'ai mal quand j'avale.|It hurts when I swallow.
+I have a blister on my heel.|J'ai une ampoule au talon.
+I missed my connection.|J'ai raté ma correspondance.|I missed my connecting flight.
+I'd like an aisle seat.|Je voudrais une place côté couloir.
+I have terrible jet lag.|J'ai un terrible décalage horaire.
+Can you give me directions to the station?|Pouvez-vous m'indiquer le chemin de la gare ?|Can you tell me the way to the station?|Can you show me the way to the station?
+I asked for a refund.|J'ai demandé un remboursement.
+We missed the last train.|Nous avons raté le dernier train.
+Don't forget your passport.|N'oublie pas ton passeport.
+They had to cancel the flight.|Ils ont dû annuler le vol.
+We got lost in the old town.|Nous nous sommes perdus dans la vieille ville.
+I need to pack tonight.|Je dois faire ma valise ce soir.|I need to pack my suitcase tonight.
+I'm grateful for your help.|Je te suis reconnaissant pour ton aide.
+I was relieved to hear the news.|J'ai été soulagé d'apprendre la nouvelle.
+She felt lonely abroad.|Elle se sentait seule à l'étranger.
+I forgot my password.|J'ai oublié mon mot de passe.
+Remember to back up your files.|Pense à sauvegarder tes fichiers.|Don't forget to back up your files.|Remember to save your files.
+Please tidy up your room.|Range ta chambre, s'il te plaît.|Please tidy your room.|Please clean your room.
+I'm feeling under the weather today.|Je ne me sens pas très bien aujourd'hui.|I don't feel very well today.|I'm not feeling well today.|I'm not feeling very well today.
+It's late, let's call it a day.|Il est tard, arrêtons-nous là pour aujourd'hui.|It's late, let's stop for today.|It's late, let's stop there for today.
+We ran out of milk.|Nous n'avons plus de lait.|We don't have any more milk.|We have no more milk.
+She turned down the job offer.|Elle a refusé l'offre d'emploi.|She refused the job offer.
+`;
+(function(){
+  let d = null;
+  TRAD_TEXT.trim().split('\n').forEach(l => {
+    l = l.trim(); if (!l) return;
+    const p = l.split('|').map(x => x.trim());
+    if (l[0] === '@') { d = { id:'trad_' + p[0].slice(1), section:'trad', group: p[3] || 'Traduire à l\'oral', tag:'Traduction', title:p[1], desc:p[2], kind:'trad', items:[] }; DECKS.push(d); }
+    else d.items.push([p[0], p[1], p.slice(2)]);
+  });
+})();
 
 
 const $ = s => document.querySelector(s);
@@ -2128,6 +2345,8 @@ function questionsFor(deck, mode, items){
         hint: it[2][0]+' … / '+it[3][0]+' …' };
     } else if (deck.kind === 'oral') {
       q = { type:'oral', tag: deck.tag || 'Répétition', prompt:it[0], sub:it[1], audio: oralHash(it[0]) + '.mp3', answerText:it[0] };
+    } else if (deck.kind === 'trad') {
+      q = { type:'trad', tag: deck.tag || 'Traduction', prompt:it[1], sub:'Dis cette phrase en anglais, à voix haute.', audio: oralHash(it[0]) + '.mp3', answerText:it[0], alts:it[2] || [] };
     } else if (deck.kind === 'conj') {
       q = { type:'type', tag: deck.tag || 'Conjugaison', prompt:it[0], sub:it[1],
         fields:[{label:'Ta réponse', answers: it[2].map(norm)}], explain: it[3] + (it[4] ? '\nTraduction : ' + it[4] : ''), answerText: it[2][0],
@@ -2146,7 +2365,7 @@ function buildQuiz(deck, mode, count){ return questionsFor(deck, mode, shuffle(p
 
 /* =============== views =============== */
 const state = { tab:'vocab', deck:null, mode:'mix', count:10 };
-const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['stats','Mes progrès']];
+const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['trad','Traduire'],['stats','Mes progrès']];
 let quiz = null;
 function show(view){
   ['home','stats','quiz','result'].forEach(v => $('#'+v).hidden = v !== view);
@@ -2172,7 +2391,7 @@ function renderConfig(){
     configEl.append(h('div', null, h('h4', null, 'Type d\'exercice'),
       h('div', {class:'chips'}, MODES.map(([k,l]) => h('button', {class:'chip', 'aria-pressed': state.mode===k, onclick(){ state.mode=k; renderConfig(); }}, l)))));
   }
-  const unit = d.kind === 'oral' ? 'phrases' : 'questions';
+  const unit = d.kind === 'oral' || d.kind === 'trad' ? 'phrases' : 'questions';
   const counts = d.counts || (d.noAll ? [[10,'10 ' + unit],[20,'20 ' + unit]] : [[10,'10 ' + unit],[20,'20 ' + unit],[0,'Tout (' + d.items.length + ')']]);
   if (!counts.some(c => c[0] === state.count)) state.count = counts[0][0];
   configEl.append(h('div', null, h('h4', null, 'Longueur'),
@@ -2181,6 +2400,7 @@ function renderConfig(){
   const resetBtn = h('button', {class:'btn ghost', onclick(){
     prog.reset[d.id] = Date.now(); delete prog.items[d.id]; schedulePush(); renderHome(); }}, 'Repartir de zéro');
   if (d.kind === 'oral') configEl.append(h('p', {class:'hint'}, 'Écoute la phrase, touche « Répéter » et dis-la à voix haute : les mots mal compris s\'affichent en rouge. Au premier usage, l\'appli télécharge son moteur de reconnaissance (environ 60 Mo, une seule fois) ; ensuite tout fonctionne hors ligne.'));
+  if (d.kind === 'trad') configEl.append(h('p', {class:'hint'}, 'Lis la phrase en français, touche « Dire en anglais » et traduis-la à voix haute. L\'appli juge le sens (les formulations proches sont acceptées) et signale les mots mal prononcés, puis te fait écouter la phrase de référence.'));
   configEl.append(h('div', {class:'row'}, h('button', {class:'btn', onclick: start}, 'Commencer'), resetBtn));
   if (last) configEl.append(h('div', {class:'hint'}, 'Dernière tentative : ' + last.s + ' / ' + last.n + ' · ' + tries + ' tentative' + (tries > 1 ? 's' : '')));
 }
@@ -2261,7 +2481,7 @@ function renderHome(){
       const st = deckStats(d);
       const row = h('button', {class:'deck', 'aria-pressed':false, onclick(){ selectDeck(d, row); }},
         h('h3', null, d.title), h('p', null, d.desc),
-        h('div', {class:'meta'}, h('b', null, String(d.items.length)), d.kind==='vocab'?'mots':d.kind==='verbs'?'verbes':d.kind==='conj'||d.kind==='oral'?'phrases':d.kind==='match'?'paires':'questions'),
+        h('div', {class:'meta'}, h('b', null, String(d.items.length)), d.kind==='vocab'?'mots':d.kind==='verbs'?'verbes':d.kind==='conj'||d.kind==='oral'||d.kind==='trad'?'phrases':d.kind==='match'?'paires':'questions'),
         h('div', {class:'mini'}, stackBar(st, d.items.length)));
       rowOf.set(d, row); box.append(row);
     });
@@ -2282,12 +2502,12 @@ function describe(d, it){
   if (d.kind === 'vocab') return it[0] + ' — ' + it[1];
   if (d.kind === 'verbs') return it[0] + ' — ' + it[2] + ' — ' + it[3];
   if (d.kind === 'conj') return it[0] + '  →  ' + it[2][0];
-  if (d.kind === 'oral') return it[0];
+  if (d.kind === 'oral' || d.kind === 'trad') return it[0];
   return it.p;
 }
 function wrongPool(){
   const pool = [];
-  DECKS.filter(d => !d.mix && d.kind !== 'match' && d.kind !== 'oral').forEach(d => { const m = prog.items[d.id] || {}; d.items.forEach(it => { const r = m[itemKey(it)]; if (r && r[1]) pool.push([d, it]); }); });
+  DECKS.filter(d => !d.mix && d.kind !== 'match' && d.kind !== 'oral' && d.kind !== 'trad').forEach(d => { const m = prog.items[d.id] || {}; d.items.forEach(it => { const r = m[itemKey(it)]; if (r && r[1]) pool.push([d, it]); }); });
   return pool;
 }
 function fmtDate(t){ const x = new Date(t); return x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'}) + ' ' + x.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}); }
@@ -2324,7 +2544,7 @@ function renderStats(){
   } else rev.append(h('div', {class:'empty'}, 'Rien à revoir pour l\'instant.'));
   box.append(rev);
   const sec = h('div', {class:'sec'}, h('h2', null, 'Progression par série'));
-  [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter']].forEach(([k,l]) => {
+  [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['trad','Traduire']].forEach(([k,l]) => {
     DECKS.filter(d => !d.mix && (d.section || 'vocab') === k).forEach(d => {
       const st = deckStats(d);
       sec.append(h('div', {class:'dk'},
@@ -2525,11 +2745,16 @@ async function whisperTranscribe(pcm){
     for (let i = 0; i < V; i++) if (lg[base + i] > bv) { bv = lg[base + i]; best = i; }
     if (best >= 50256) break;
     out.push(best); toks = [best];
-    const L = out.length; if (L >= 8 && out.slice(L - 4).join() === out.slice(L - 8, L - 4).join()) break; // boucle de répétition
+    // boucle de répétition (le modèle redit la même suite de mots) : on retire la copie et on s'arrête
+    const L = out.length; let loop = 0;
+    for (let per = 4; per <= 30 && 2 * per <= L; per++) if (out.slice(L - per).join() === out.slice(L - 2 * per, L - per).join()) { loop = per; break; }
+    if (loop) { out.length = L - loop; break; }
   }
   const bytes = out.map(i => WH.toks[i] || new Uint8Array()), all = new Uint8Array(bytes.reduce((n, b) => n + b.length, 0)); let o = 0;
   bytes.forEach(b => { all.set(b, o); o += b.length; });
-  return new TextDecoder().decode(all).trim();
+  // retire les phrases redites à la suite (« I lost my luggage. I lost my luggage. »)
+  const sents = new TextDecoder().decode(all).trim().match(/[^.!?]+[.!?]*/g) || [];
+  return sents.filter((x, i) => i === 0 || x.trim().toLowerCase() !== sents[i - 1].trim().toLowerCase()).join('').trim();
 }
 /* Enregistrement du micro avec arrêt automatique après un silence. Le contexte audio est créé dans le geste (exigé par iOS). */
 function startCapture(onLevel){
@@ -2586,7 +2811,7 @@ const ORAL_ERR = {
   'audio-capture': 'Le micro n\'est pas disponible. Vérifie qu\'une autre appli ne l\'utilise pas.',
   'model': 'Le moteur de reconnaissance n\'a pas pu être chargé. Au premier usage, il faut Internet pour le télécharger (une seule fois).'
 };
-function oralCard(q, card){
+function oralCard(q, card, embedded){
   let best = null, attempts = 0, cap = null, myVoice = null, busy = false;
   const live = h('div', {class:'live', 'aria-live':'polite'});
   const meter = h('div', {class:'meter', hidden:true}, h('i'));
@@ -2671,9 +2896,177 @@ function oralCard(q, card){
       myVoice ? voiceRow() : null,
       h('div', {class:'row'}, h('button', {class:'btn', onclick(){ finishSelf(true); }}, 'Je l\'ai bien dit'), h('button', {class:'btn ghost', onclick(){ finishSelf(false); }}, 'À retravailler')));
   }
-  card.append(h('div', {class:'row'}, listenBtn, slowBtn), h('div', {class:'row'}, micBtn), meter, live, fb, h('div', {class:'row'}, nextBtn, skipBtn));
+  card.append(h('div', {class:'row'}, listenBtn, slowBtn), h('div', {class:'row'}, micBtn), meter, live, fb, ...(embedded ? [] : [h('div', {class:'row'}, nextBtn, skipBtn)]));
   playModel(q, 1);
   if (!WH.enc) { // premier usage : on télécharge le moteur pendant que la phrase est lue
+    WH.onProg = (n, t) => { if (!busy) live.textContent = n < t ? 'Téléchargement du moteur de reconnaissance (une seule fois) : ' + Math.round(n / 1e6) + ' / ' + Math.round(t / 1e6) + ' Mo' : 'Préparation du moteur…'; };
+    whisperLoad().then(() => { if (!busy && live.textContent.indexOf('moteur') >= 0) live.textContent = ''; }, e => { if (!busy) live.textContent = 'Moteur non chargé : il faut Internet au premier usage.'; });
+  }
+}
+/* =============== traduire à l'oral =============== */
+/* La phrase est donnée en français, FD la dit en anglais. Le moteur intégré transcrit, puis on juge :
+   - le sens : on compare avec la phrase de référence et les variantes acceptées, après avoir ramené
+     contractions, synonymes proches et tournures équivalentes (going to / will, have to / must…) à une même forme ;
+   - la prononciation : les mots compris comme un mot voisin (« sink » pour « think ») sont signalés, avec les conseils de Répéter. */
+const TR_SYN = { movie:'film', movies:'films', begin:'start', begins:'starts', began:'started', begun:'started', perhaps:'maybe',
+  large:'big', huge:'massive', enormous:'massive', purchase:'buy', kids:'children', kid:'child', store:'shop', stores:'shops',
+  vacation:'holiday', vacations:'holidays', apartment:'flat', everybody:'everyone', somebody:'someone', anybody:'anyone',
+  nobody:'noone', really:'very', pretty:'quite', rather:'quite', glad:'happy', ill:'sick', soccer:'football', realised:'realized',
+  realise:'realize', centre:'center', could:'can', tv:'television', okay:'ok', alright:'ok', game:'match', difficult:'hard', reply:'answer',
+  check:'bill', fast:'quickly', quick:'quickly', speak:'talk', speaking:'talking', spoke:'talked', near:'close', nearby:'close',
+  equipment:'gear', results:'findings', obstacle:'barrier', encourage:'foster', middle:'midst', foundation:'bedrock',
+  cellphone:'phone', mobile:'phone', till:'until', whilst:'while', amongst:'among', towards:'toward' };
+const TR_PH = [['am|is|are going to','will'], ['gonna','will'], ['have|has got to','must'], ['have got','have'], ['has got','has'],
+  ['need|needs|have|has to','must'], ['no one','nobody'], ['thank you','thanks'], ['this evening','tonight'], ['right now','now'],
+  ['at the moment','now'], ['currently','now'], ['a bit','a little'], ['all right','ok'], ['would like','want'], ['can not','cannot'],
+  ['could not','cannot'], ['in fact','actually'], ['train station','station']]
+  .map(([a, b]) => [a.split(' ').map(x => x.split('|')), b.split(' ')]);
+const TR_STOP = new Set('a an the to of in on at for and or but so with by from as just very quite please then well oh some any'.split(' '));
+const TR_NEG = new Set(['not','never','no','cannot','nobody','noone','nothing','neither','nor']);
+/* Mots ramenés à une forme commune (synonymes, tournures équivalentes). own[i] = rang du mot commun issu du i-ème mot d'origine. */
+function trTok(s){
+  const w = oralWords(s), tokens = [], own = [];
+  for (let i = 0; i < w.length;) {
+    const ph = TR_PH.find(([pat]) => pat.every((alts, j) => alts.includes(w[i + j])));
+    if (ph) { ph[0].forEach((_, j) => { own[i + j] = tokens.length; }); ph[1].forEach(x => tokens.push(TR_SYN[x] || x)); i += ph[0].length; }
+    else { own[i] = tokens.length; tokens.push(TR_SYN[w[i]] || w[i]); i++; }
+  }
+  return { tokens, own };
+}
+const trWords = s => trTok(s).tokens;
+/* Note du sens (0 à 1) d'une phrase entendue par rapport à une phrase de référence. */
+function trMeaning(ref, heard){
+  const T = trWords(ref), H = trWords(heard);
+  const al = oralAlign(T, H);
+  const content = T.filter(w => !TR_STOP.has(w)), bag = new Map();
+  H.forEach(w => bag.set(w, (bag.get(w) || 0) + 1));
+  let found = 0; const missing = [];
+  content.forEach(w => { const n = bag.get(w) || 0; if (n) { found++; bag.set(w, n - 1); } else missing.push(w); });
+  // un mot compris comme un mot voisin (sit / seat, work / works) compte aux trois quarts : c'est plutôt la prononciation
+  missing.slice().forEach(w => { const near = [...bag.keys()].find(x => bag.get(x) > 0 && !TR_STOP.has(x) && trSoundsLike(w, x));
+    if (near) { found += 0.75; bag.set(near, bag.get(near) - 1); missing.splice(missing.indexOf(w), 1); } });
+  const extra = [...bag.entries()].filter(([w, n]) => n > 0 && !TR_STOP.has(w)).reduce((a, [, n]) => a + n, 0);
+  const cover = content.length ? found / content.length : 1, ratio = al.good / Math.max(1, al.total);
+  const negT = T.some(w => TR_NEG.has(w)), negH = H.some(w => TR_NEG.has(w));
+  let score = 0.7 * cover + 0.3 * ratio - Math.max(0, extra - 1) * 0.05;
+  if (negT !== negH) score = Math.min(score, 0.5); // une négation oubliée ou ajoutée inverse le sens
+  return { score: Math.max(0, Math.min(1, score)), missing, extra, neg: negT !== negH };
+}
+/* Mots compris comme un mot voisin : probablement un souci de prononciation plutôt que de vocabulaire. */
+function trLev(a, b){ const D = []; for (let i = 0; i <= a.length; i++) { D[i] = [i]; for (let j = 1; j <= b.length; j++) D[i][j] = i ? Math.min(D[i-1][j] + 1, D[i][j-1] + 1, D[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)) : j; } return D[a.length][b.length]; }
+const trSkel = w => w.replace(/th/g, 's').replace(/[zf]/g, 's').replace(/[aeiouyhw]/g, '').replace(/(.)\1+/g, '$1');
+function trSoundsLike(a, b){
+  if (!a || !b || a === b) return false;
+  return trLev(a, b) <= Math.max(1, Math.floor(Math.max(a.length, b.length) / 3)) || (trSkel(a).length > 1 && trSkel(a) === trSkel(b));
+}
+function tradCard(q, card){
+  let best = null, attempts = 0, cap = null, myVoice = null, busy = false, revealed = false;
+  const live = h('div', {class:'live', 'aria-live':'polite'});
+  const meter = h('div', {class:'meter', hidden:true}, h('i'));
+  const fb = h('div', {'aria-live':'polite'});
+  const extra = h('div');
+  const micBtn = h('button', {class:'btn mic', onclick: toggle}, '🎙 Dire en anglais');
+  const revealBtn = h('button', {class:'btn ghost', onclick(){ reveal(); }}, 'Voir la réponse');
+  const nextBtn = h('button', {class:'btn', onclick: done}, quiz.i === quiz.qs.length-1 ? 'Voir le score' : 'Suivant');
+  const skipBtn = h('button', {class:'btn ghost', onclick: done}, 'Passer');
+  nextBtn.hidden = true;
+  function done(){
+    if (cap) { cap.stop(); cap = null; }
+    stopModel();
+    const ok = !!best && best.ok && !revealed;
+    quiz.results.push({q, ok, given: best ? best.text : ''}); record(q.deckId, q.key, ok);
+    next();
+  }
+  function setBusy(b, label){ busy = b; micBtn.classList.toggle('on', b === 'rec'); micBtn.disabled = b === 'wait';
+    micBtn.textContent = b === 'rec' ? '■ J\'ai fini' : b === 'wait' ? (label || 'Analyse…') : (attempts ? '🎙 Redire' : '🎙 Dire en anglais');
+    revealBtn.disabled = !!b; meter.hidden = b !== 'rec'; }
+  function fail(code, detail){
+    setBusy(false); live.textContent = '';
+    fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'),
+      h('div', null, ORAL_ERR[code] || 'Erreur inattendue.'), h('div', {class:'ex'}, 'Code : ' + code + (detail ? ' (' + detail + ')' : '') + ' · v' + APP_VERSION)),
+      h('div', {class:'row'}, h('button', {class:'chip', onclick(){ reveal(); }}, 'Voir la réponse')));
+  }
+  function toggle(){
+    if (busy === 'rec') { if (cap) cap.stop(); return; }
+    if (busy) return;
+    releaseAudio(); fb.replaceChildren(); extra.replaceChildren();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('audio-capture', 'getUserMedia');
+    try { cap = startCapture(lvl => { meter.firstChild.style.width = Math.min(100, lvl * 900) + '%'; }); }
+    catch(e) { return fail('audio-capture', e.name || e.message); }
+    setBusy('rec'); live.textContent = 'Je t\'écoute… dis la phrase en anglais, l\'enregistrement s\'arrête tout seul.';
+    cap.done.then(async r => {
+      cap = null;
+      if (!r.speech) return fail('no-speech');
+      const pcm = to16k(r.pcm, r.rate); myVoice = wavURL(pcm);
+      setBusy('wait', WH.enc ? 'Analyse…' : 'Chargement…'); live.textContent = WH.enc ? '' : 'Préparation du moteur de reconnaissance…';
+      try { await whisperLoad(); } catch(e) { return fail('model', e.message); }
+      setBusy('wait', 'Analyse…'); live.textContent = '';
+      let text;
+      try { text = await whisperTranscribe(pcm); } catch(e) { return fail('model', e.message); }
+      attempts++; setBusy(false);
+      if (!text) return fail('no-speech');
+      grade(text);
+    }, e => fail(e && e.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture', e && (e.name || e.message)));
+  }
+  function modelRow(){
+    return h('div', {class:'row'}, h('button', {class:'chip', onclick(){ playModel(q, 1); }}, '▶ Écouter la référence'),
+      h('button', {class:'chip', onclick(){ playModel(q, 0.75); }}, 'Plus lentement'),
+      myVoice ? h('button', {class:'chip', onclick(){ stopModel(); const a = new Audio(myVoice); a.play(); }}, '▶ Ma voix') : null);
+  }
+  function repeatBtn(){
+    return h('button', {class:'btn ghost', onclick(){
+      stopModel(); extra.replaceChildren(h('h4', null, 'Répète la phrase de référence'));
+      oralCard({...q, type:'oral', prompt:q.answerText, sub:q.prompt}, extra, true); }}, '🎙 Répéter la référence');
+  }
+  function reveal(){
+    revealed = true; live.textContent = '';
+    fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Réponse :'),
+      h('p', {class:'said', lang:'en'}, q.answerText),
+      q.alts.length ? h('div', {class:'ex'}, 'Aussi accepté : ' + q.alts.join(' · ')) : null),
+      modelRow(), h('div', {class:'row'}, repeatBtn()));
+    playModel(q, 1);
+    nextBtn.hidden = false; skipBtn.hidden = true; revealBtn.hidden = true;
+  }
+  function grade(text){
+    const cands = [q.answerText, ...q.alts];
+    const scored = cands.map(c => ({c, ...trMeaning(c, text)})).sort((a, b) => b.score - a.score);
+    const m = scored[0], ref = scored.find(s => s.c === q.answerText);
+    const res = { text, score: m.score, ok: m.score >= 0.85 && !m.neg };
+    if (!best || res.score >= best.score) best = res;
+    // phrase de référence colorée : mots retrouvés dans ce que tu as dit (vert), compris autrement (rouge), absents (barrés)
+    const tt = trTok(m.c), target = tt.tokens;
+    const al = oralAlign(target, trWords(text)), omarks = tt.own.map(t => al.marks[t]);
+    const shown = m.c.split(/\s+/), wmarks = []; let k = 0;
+    shown.forEach(w => { const n = oralWords(w).length, ms = omarks.slice(k, k + n); k += n;
+      const st = ms.every(x => x.st === 'ok') ? 'ok' : ms.some(x => x.st === 'bad') ? 'bad' : 'miss';
+      wmarks.push({w, st, heard: [...new Set(ms.filter(x => x.heard).map(x => x.heard))].join(' ')}); });
+    // prononciation : mots remplacés par un mot qui leur ressemble
+    const pron = [];
+    al.marks.forEach((x, i) => { if (x.st === 'bad' && trSoundsLike(target[i], x.heard)) pron.push([target[i], x.heard]); });
+    const tips = new Map(); pron.forEach(([w]) => oralTips(w).forEach(t => { if (!tips.has(t[1])) tips.set(t[1], t[2]); }));
+    const pct = Math.round(m.score * 100);
+    const verdict = m.neg ? 'Attention au sens : la négation ne correspond pas.'
+      : res.ok ? (pct >= 97 ? 'Sens correct, bravo.' : 'Sens correct (' + pct + ' %).')
+      : m.score >= 0.6 ? 'Sens proche, mais il manque des éléments (' + pct + ' %).' : 'Sens à revoir (' + pct + ' %).';
+    const other = m.c !== q.answerText;
+    fb.replaceChildren(h('div', {class:'fb ' + (res.ok ? 'ok' : 'bad')},
+      h('b', null, verdict),
+      h('div', {class:'ex'}, 'Compris : « ' + text + ' »'),
+      h('h4', {class:'trh'}, 'Sens'),
+      other ? h('div', null, 'Ta formulation est proche de : ', h('i', {lang:'en'}, m.c)) : null,
+      h('p', {class:'said', lang:'en'}, wmarks.map(x => h('span', {class:'w ' + x.st, title: x.heard ? 'entendu : ' + x.heard : ''}, x.w, x.st === 'bad' && x.heard ? h('small', null, x.heard) : null))),
+      other ? h('div', null, 'Phrase de référence : ', h('b', {lang:'en'}, q.answerText)) : null,
+      !res.ok && m.missing.length ? h('div', {class:'ex'}, 'Il manque : ' + [...new Set(m.missing)].join(', ') + '.') : null,
+      h('h4', {class:'trh'}, 'Prononciation'),
+      pron.length ? h('div', null, pron.map(([w, x]) => h('div', null, h('b', {lang:'en'}, w), ' a été compris « ' + x + ' » : soigne la prononciation (ou la forme du mot).')))
+        : h('div', {class:'ex'}, res.score >= 0.6 ? 'Les mots que tu as dits ont été reconnus sans confusion.' : 'Pas de confusion de sons repérée, mais la phrase est trop différente pour juger la prononciation : répète la référence.'),
+      tips.size ? h('ul', {class:'tips'}, [...tips.values()].slice(0, 3).map(t => h('li', null, t))) : null),
+      modelRow(), h('div', {class:'row'}, repeatBtn()));
+    playModel(q, 1);
+    nextBtn.hidden = false; skipBtn.hidden = true;
+  }
+  card.append(h('div', {class:'row'}, micBtn, revealBtn), meter, live, fb, extra, h('div', {class:'row'}, nextBtn, skipBtn));
+  if (!WH.enc) {
     WH.onProg = (n, t) => { if (!busy) live.textContent = n < t ? 'Téléchargement du moteur de reconnaissance (une seule fois) : ' + Math.round(n / 1e6) + ' / ' + Math.round(t / 1e6) + ' Mo' : 'Préparation du moteur…'; };
     whisperLoad().then(() => { if (!busy && live.textContent.indexOf('moteur') >= 0) live.textContent = ''; }, e => { if (!busy) live.textContent = 'Moteur non chargé : il faut Internet au premier usage.'; });
   }
@@ -2681,13 +3074,14 @@ function oralCard(q, card){
 function showQ(){
   const q = quiz.qs[quiz.i], box = $('#quiz'); box.replaceChildren();
   const card = h('div', {class:'quiz'});
-  card.append(h('div', {class:'top'}, h('span', null, (q.type === 'oral' ? 'Phrase ' : 'Question ') + (quiz.i+1) + ' / ' + quiz.qs.length),
+  card.append(h('div', {class:'top'}, h('span', null, (q.type === 'oral' || q.type === 'trad' ? 'Phrase ' : 'Question ') + (quiz.i+1) + ' / ' + quiz.qs.length),
     h('button', {class:'chip', onclick: quit}, 'Quitter')));
   card.append(h('div', {class:'bar', role:'progressbar', 'aria-valuemin':0, 'aria-valuemax':quiz.qs.length, 'aria-valuenow':quiz.i}, h('i', {style:'width:'+(quiz.i/quiz.qs.length*100)+'%'})));
   card.append(h('div', null, h('span', {class:'tag'}, q.tag)));
   card.append(h('div', {class:'prompt', lang: q.type === 'oral' ? 'en' : null}, q.prompt));
   card.append(h('p', {class: q.type === 'oral' ? 'sub fr' : 'sub'}, q.sub));
   if (q.type === 'oral') { oralCard(q, card); box.append(card); return; }
+  if (q.type === 'trad') { tradCard(q, card); box.append(card); return; }
   const fb = h('div', {'aria-live':'polite'});
   let answered = false;
   const nextBtn = h('button', {class:'btn', onclick: next}, quiz.i === quiz.qs.length-1 ? 'Voir le score' : 'Suivant');
@@ -2803,13 +3197,13 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='8c944973', APP_DATE='05/12/2026';
+const APP_VERSION='b53dfba5', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
-  const verbs = sum(d => d.kind === 'verbs'), phrases = sum(d => d.section === 'tv' && d.kind === 'conj' && !d.mix), oral = sum(d => d.kind === 'oral');
+  const verbs = sum(d => d.kind === 'verbs'), phrases = sum(d => d.section === 'tv' && d.kind === 'conj' && !d.mix), oral = sum(d => d.kind === 'oral'), trad = sum(d => d.kind === 'trad');
   const el = document.getElementById('lead');
-  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, ' + oral + ' phrases à répéter à voix haute avec correction, des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
+  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, ' + oral + ' phrases à répéter à voix haute avec correction, ' + trad + ' phrases à traduire à l\'oral, des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
 })();
 (function(){
   const b = document.getElementById('ver'); if (!b) return;

@@ -26,11 +26,12 @@ def fnv1a(s):
 
 def sentences():
     html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    block = re.search(r'const ORAL_TEXT = `(.*?)`;', html, re.S).group(1)
-    for line in block.strip().split('\n'):
-        line = line.strip()
-        if line and not line.startswith('@'):
-            yield line.split('|')[0].strip()
+    for name in ('ORAL_TEXT', 'TRAD_TEXT'):  # phrases de « Répéter » et références de « Traduire »
+        block = re.search(r'const ' + name + r' = `(.*?)`;', html, re.S).group(1)
+        for line in block.strip().split('\n'):
+            line = line.strip()
+            if line and not line.startswith('@'):
+                yield line.split('|')[0].strip()
 
 
 def main():

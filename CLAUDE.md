@@ -10,11 +10,11 @@ Appli web installable (PWA) de FD pour apprendre l'anglais, en français. Héber
 - `version.json` : version en ligne, comparée à `APP_VERSION` par la pastille « ↻ v… » de l'accueil.
 - `bump.mjs` : **à lancer après chaque modification** de `index.html` (`node bump.mjs`), puis commit et push. Il ajoute aussi les mp3 de `audio/` au cache hors ligne de `sw.js`.
 - `models/whisper/`, `vendor/ort/` : moteur de reconnaissance vocale embarqué (voir `vendor/README.md`).
-- `audio/` : voix des phrases à répéter, générées par `tools/audio.py` (voix neuronale Kokoro, `af_heart`). Fichier = hachage FNV-1a de la phrase anglaise (`oralHash()` dans `index.html`).
+- `audio/` : voix des phrases à répéter et des références de Traduire, générées par `tools/audio.py` (voix neuronale Kokoro, `af_heart`). Fichier = hachage FNV-1a de la phrase anglaise (`oralHash()` dans `index.html`).
 
 ## Dans `index.html`
 - `const DECKS = [...]` : tous les exercices. Un deck = `{id, title, desc, section, group, tag, kind, items}`.
-  - `section` : `'vocab'` (onglet Vocabulaire, par défaut), `'tv'` (onglet Temps et verbes) ou `'oral'` (onglet Répéter).
+  - `section` : `'vocab'` (onglet Vocabulaire, par défaut), `'tv'` (onglet Temps et verbes), `'oral'` (onglet Répéter) ou `'trad'` (onglet Traduire).
   - `kind` :
     - `vocab` (défaut) : items `[anglais, français, phrase, clé?]` ; modes mixte, EN→FR, FR→EN, écrire, phrases à trous.
       La clé est la forme exacte présente dans la phrase si elle diffère du mot (ex. `'dropped out'`).
@@ -28,6 +28,11 @@ Appli web installable (PWA) de FD pour apprendre l'anglais, en français. Héber
       Moteur intégré : Whisper tiny.en (`models/whisper/`, ONNX int8) exécuté par onnxruntime-web (`vendor/ort/`), téléchargé au premier usage puis gardé par `sw.js` dans le cache `anglais-moteur-1`.
       Ne pas revenir à la Dictée de Safari (webkitSpeechRecognition) : sur iPhone elle ne marche qu'une fois par page (bug WebKit).
       Après un ajout de phrases : `python3 -m venv /tmp/tts && /tmp/tts/bin/pip install kokoro-onnx soundfile`, puis `/tmp/tts/bin/python tools/audio.py`, puis `node bump.mjs`.
+    - `trad` : items `[phrase anglaise de référence, phrase française, [variantes acceptées]]`, écrits dans `TRAD_TEXT`
+      (`anglais | français | variante | variante…`, `@id|titre|description` ouvre une série). FD lit le français et le dit en anglais.
+      Même moteur et même audio que `oral` (la référence a son mp3 Kokoro). Sens : `trMeaning()` compare avec la référence et les variantes
+      après avoir ramené synonymes (`TR_SYN`) et tournures (`TR_PH` : going to / will, have to / must…) à une même forme ; une négation
+      qui diffère fait échouer. Prononciation : mots compris comme un mot voisin (`trSoundsLike`). Pas de chiffres dans les phrases.
   - `mix: true` : deck virtuel (ex. tous les temps), exclu des statistiques pour éviter les doublons.
   - `noAll: true` : pas de choix « Tout » dans la longueur de série.
 - `GLOSS` / `EXTRA_GLOSS` : sens français des mots de liaison, utilisés pour afficher la traduction de chaque proposition.
