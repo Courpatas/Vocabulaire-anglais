@@ -162,6 +162,8 @@ td:first-child{font-weight:600;white-space:nowrap}
 .said .w.bad{color:var(--bad);background:var(--surface);text-decoration:underline wavy}
 .said .w.miss{color:var(--muted);text-decoration:line-through}
 .said .w small{font:500 .72rem var(--font-mono);color:var(--muted);text-decoration:none}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:240px}
+.meter i{display:block;height:100%;width:0;background:var(--bad);transition:width .1s}
 .tips{margin:8px 0 0;padding-left:18px;font-size:.92rem}
 .tips li{margin-top:4px}
 </style>
@@ -2016,7 +2018,7 @@ function renderConfig(){
   const last = lastSession(d.id), tries = prog.sessions.filter(s => s.d === d.id).length;
   const resetBtn = h('button', {class:'btn ghost', onclick(){
     prog.reset[d.id] = Date.now(); delete prog.items[d.id]; schedulePush(); renderHome(); }}, 'Repartir de zéro');
-  if (d.kind === 'oral') configEl.append(h('p', {class:'hint'}, 'Écoute la phrase, touche « Répéter » et dis-la à voix haute : les mots mal compris s\'affichent en rouge. Sur iPhone, la correction utilise la Dictée d\'Apple et a besoin d\'Internet ; l\'audio fonctionne hors ligne.'));
+  if (d.kind === 'oral') configEl.append(h('p', {class:'hint'}, 'Écoute la phrase, touche « Répéter » et dis-la à voix haute : les mots mal compris s\'affichent en rouge. Au premier usage, l\'appli télécharge son moteur de reconnaissance (environ 60 Mo, une seule fois) ; ensuite tout fonctionne hors ligne.'));
   configEl.append(h('div', {class:'row'}, h('button', {class:'btn', onclick: start}, 'Commencer'), resetBtn));
   if (last) configEl.append(h('div', {class:'hint'}, 'Dernière tentative : ' + last.s + ' / ' + last.n + ' · ' + tries + ' tentative' + (tries > 1 ? 's' : '')));
 }
@@ -2173,7 +2175,6 @@ function startReview(){
    La correction utilise la reconnaissance vocale du navigateur (Dictée d'Apple sur iPhone) : on compare mot à mot
    ce qu'elle a compris avec la phrase attendue. Elle repère les mots mal reconnus, pas les nuances d'accent. */
 function oralHash(s){ let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) h = Math.imul(h ^ b, 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); }
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const oralAudio = new Audio();
 oralAudio.preload = 'auto';
 function pickVoice(){
@@ -2242,80 +2243,151 @@ const ORAL_TIPS = [
   [w => /[^s]s$/.test(w) && w.length > 3, 's', 's final : prononce-le bien, il porte le sens (pluriel, 3e personne).']
 ];
 const oralTips = w => ORAL_TIPS.filter(t => t[0](w));
-/* Safari sur iPhone n'accepte souvent qu'un seul objet de reconnaissance par page : en recréer un pour la phrase
-   suivante provoque « aborted ». On garde donc une seule instance, réutilisée à chaque phrase. */
-let oralRec = null, oralRecBusy = false;
-function oralListen(onInterim, onDone, onFail, fresh){
-  if (fresh && oralRec) { try { oralRec.abort(); } catch(e){} oralRec = null; oralRecBusy = false; }
-  if (!oralRec) { oralRec = new SR(); oralRec.lang = 'en-US'; oralRec.interimResults = true; oralRec.maxAlternatives = 1; oralRec.continuous = false; }
-  const r = oralRec;
-  let alts = [], ended = false, t = null;
-  const finish = cb => { if (ended) return; ended = true; clearTimeout(t); oralRecBusy = false; r.onresult = r.onerror = r.onend = null; cb(); };
-  r.onresult = e => {
-    if (ended) return;
-    const res = [...e.results], k = Math.max(...res.map(x => x.length));
-    alts = []; for (let a = 0; a < k; a++) alts.push(res.map(x => x[Math.min(a, x.length - 1)].transcript).join(' ').trim());
-    onInterim(alts[0]);
-  };
-  r.onerror = e => finish(() => onFail(e.error || 'error'));
-  r.onend = () => finish(() => alts.length ? onDone(alts) : onFail('no-speech'));
-  t = setTimeout(() => { try { r.stop(); } catch(e){} }, 15000);
-  if (oralRecBusy) { try { r.abort(); } catch(e){} }
-  oralRecBusy = true;
-  try { r.start(); } catch(e) {
-    // déjà démarrée (InvalidStateError) : on repart d'une instance neuve
-    oralRec = null; oralRecBusy = false; ended = true; clearTimeout(t);
-    return oralListen(onInterim, onDone, onFail, true);
+/* =============== moteur de reconnaissance intégré =============== */
+/* Whisper tiny.en (OpenAI, licence MIT, export ONNX de sherpa-onnx, quantifié en int8) exécuté par onnxruntime-web
+   (WebAssembly, licence MIT). Tout est servi par le site lui-même (models/whisper/, vendor/ort/) et gardé en cache
+   par sw.js après le premier téléchargement : aucune dépendance à la Dictée de Safari, et ça marche hors ligne. */
+const WH = { ready:null, enc:null, dec:null, toks:null, onProg:null,
+  files:[['vendor/ort/ort-wasm-simd-threaded.wasm',14848852],['models/whisper/encoder.onnx',12937791],['models/whisper/decoder.onnx',30366227],['models/whisper/tokens.txt',835554]] };
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script ' + src)); document.head.append(s); }); }
+async function fetchBytes(url, onProg){
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  if (!r.body || !r.body.getReader) { const b = new Uint8Array(await r.arrayBuffer()); onProg(b.length); return b; }
+  const reader = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; onProg(got); }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+function whisperLoad(){
+  if (WH.ready) return WH.ready;
+  WH.ready = (async () => {
+    if (typeof WebAssembly !== 'object') throw new Error('wasm');
+    if (!window.ort) await loadScript('vendor/ort/ort.wasm.min.js');
+    ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; ort.env.wasm.wasmPaths = new URL('vendor/ort/', location.href).href;
+    const got = WH.files.map(() => 0), total = WH.files.reduce((n, f) => n + f[1], 0);
+    const bufs = await Promise.all(WH.files.map(([u], i) => fetchBytes(u, n => { got[i] = n; if (WH.onProg) WH.onProg(got.reduce((a, b) => a + b, 0), total); })));
+    ort.env.wasm.wasmBinary = bufs[0];
+    const opt = { executionProviders:['wasm'], graphOptimizationLevel:'all' };
+    WH.enc = await ort.InferenceSession.create(bufs[1], opt);
+    WH.dec = await ort.InferenceSession.create(bufs[2], opt);
+    WH.toks = [];
+    new TextDecoder().decode(bufs[3]).split('\n').forEach(l => { const i = l.lastIndexOf(' '); if (i < 0) return;
+      const b = atob(l.slice(0, i)), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); WH.toks[+l.slice(i + 1)] = a; });
+  })().catch(e => { WH.ready = null; throw e; });
+  return WH.ready;
+}
+/* Spectrogramme log-mel de Whisper : fenêtres de 400 échantillons (25 ms) tous les 160 (10 ms), 80 bandes mel. */
+let MEL = null;
+function melInit(){
+  const N = 400, K = 201, sr = 16000, nm = 80;
+  const cos = new Float32Array(K * N), sin = new Float32Array(K * N), hann = new Float32Array(N);
+  for (let j = 0; j < N; j++) hann[j] = 0.5 - 0.5 * Math.cos(2 * Math.PI * j / N);
+  for (let k = 0; k < K; k++) for (let j = 0; j < N; j++) { const a = 2 * Math.PI * k * j / N; cos[k*N + j] = Math.cos(a); sin[k*N + j] = Math.sin(a); }
+  const lin = 1000 / (200/3), step = Math.log(6.4) / 27;
+  const hz2mel = f => f >= 1000 ? lin + Math.log(f / 1000) / step : f / (200/3);
+  const mel2hz = m => m >= lin ? 1000 * Math.exp(step * (m - lin)) : m * (200/3);
+  const top = hz2mel(sr / 2), pts = []; for (let i = 0; i < nm + 2; i++) pts.push(mel2hz(top * i / (nm + 1)));
+  const fb = new Float32Array(nm * K);
+  for (let m = 0; m < nm; m++) { const norm = 2 / (pts[m+2] - pts[m]);
+    for (let k = 0; k < K; k++) { const f = k * sr / N; const lo = (f - pts[m]) / (pts[m+1] - pts[m]), up = (pts[m+2] - f) / (pts[m+2] - pts[m+1]); fb[m*K + k] = Math.max(0, Math.min(lo, up)) * norm; } }
+  MEL = { cos, sin, hann, fb };
+}
+function logMel(x){
+  if (!MEL) melInit();
+  const N = 400, K = 201, H = 160, n = x.length, xp = new Float32Array(n + N);
+  xp.set(x, 200); for (let i = 1; i <= 200; i++) { xp[200 - i] = x[Math.min(i, n - 1)]; xp[199 + n + i] = x[Math.max(0, n - 1 - i)]; }
+  const T = Math.floor((xp.length - N) / H), out = new Float32Array(80 * T), fr = new Float32Array(N), p = new Float32Array(K);
+  let mx = -Infinity;
+  for (let t = 0; t < T; t++) {
+    for (let j = 0; j < N; j++) fr[j] = xp[t*H + j] * MEL.hann[j];
+    for (let k = 0; k < K; k++) { let re = 0, im = 0; const o = k * N; for (let j = 0; j < N; j++) { re += fr[j] * MEL.cos[o + j]; im += fr[j] * MEL.sin[o + j]; } p[k] = re*re + im*im; }
+    for (let m = 0; m < 80; m++) { let s = 0; const o = m * K; for (let k = 0; k < K; k++) s += MEL.fb[o + k] * p[k]; const v = Math.log10(Math.max(s, 1e-10)); out[m*T + t] = v; if (v > mx) mx = v; }
   }
-  return () => { try { r.stop(); } catch(e){} };
+  for (let i = 0; i < out.length; i++) out[i] = (Math.max(out[i], mx - 8) + 4) / 4;
+  return { data: out, T };
 }
-const SR_ERR = {
-  'not-allowed': 'Le micro est refusé. Autorise-le pour cette appli (Réglages > Safari > Micro, ou la demande qui s\'affiche).',
-  'service-not-allowed': 'La reconnaissance vocale est désactivée. Sur iPhone : Réglages > Général > Clavier > Activer Dictée, et Réglages > Siri.',
-  'network': 'La reconnaissance vocale a besoin d\'Internet sur cet appareil. Tu peux quand même écouter et répéter.',
-  'no-speech': 'Je n\'ai rien entendu. Touche le micro, puis parle juste après.',
+async function whisperTranscribe(pcm){
+  await whisperLoad();
+  const {data, T} = logMel(pcm);
+  const TT = Math.min(3000, T + 50 + ((T + 50) % 2)), mel = new Float32Array(80 * TT);
+  for (let m = 0; m < 80; m++) mel.set(data.subarray(m*T, m*T + Math.min(T, TT)), m * TT);
+  const e = await WH.enc.run({ mel: new ort.Tensor('float32', mel, [1, 80, TT]) });
+  const k = e.n_layer_cross_k, v = e.n_layer_cross_v;
+  let sk = new ort.Tensor('float32', new Float32Array(4*448*384), [4, 1, 448, 384]), sv = new ort.Tensor('float32', new Float32Array(4*448*384), [4, 1, 448, 384]);
+  let toks = [50257, 50362], off = 0; const out = [];
+  for (let step = 0; step < 80; step++) {
+    const r = await WH.dec.run({ tokens: new ort.Tensor('int64', BigInt64Array.from(toks, BigInt), [1, toks.length]),
+      in_n_layer_self_k_cache: sk, in_n_layer_self_v_cache: sv, n_layer_cross_k: k, n_layer_cross_v: v,
+      offset: new ort.Tensor('int64', BigInt64Array.from([BigInt(off)]), [1]) });
+    off += toks.length; sk = r.out_n_layer_self_k_cache; sv = r.out_n_layer_self_v_cache;
+    const V = 51864, lg = r.logits.data, base = (r.logits.dims[1] - 1) * V; let best = 0, bv = -Infinity;
+    for (let i = 0; i < V; i++) if (lg[base + i] > bv) { bv = lg[base + i]; best = i; }
+    if (best >= 50256) break;
+    out.push(best); toks = [best];
+    const L = out.length; if (L >= 8 && out.slice(L - 4).join() === out.slice(L - 8, L - 4).join()) break; // boucle de répétition
+  }
+  const bytes = out.map(i => WH.toks[i] || new Uint8Array()), all = new Uint8Array(bytes.reduce((n, b) => n + b.length, 0)); let o = 0;
+  bytes.forEach(b => { all.set(b, o); o += b.length; });
+  return new TextDecoder().decode(all).trim();
+}
+/* Enregistrement du micro avec arrêt automatique après un silence. Le contexte audio est créé dans le geste (exigé par iOS). */
+function startCapture(onLevel){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC(); ctx.resume();
+  let stream = null, src = null, node = null, stopped = false, speech = false, lastLoud = 0, t0 = 0, finish = null, floor = 1, frames = 0;
+  const chunks = [];
+  const cleanup = () => { try { node && node.disconnect(); src && src.disconnect(); } catch(e){} if (stream) stream.getTracks().forEach(t => t.stop()); ctx.close().catch(() => {}); };
+  const done = new Promise((resolve, reject) => {
+    finish = () => { if (stopped) return; stopped = true; const rate = ctx.sampleRate; cleanup();
+      const n = chunks.reduce((a, c) => a + c.length, 0), pcm = new Float32Array(n); let o = 0; chunks.forEach(c => { pcm.set(c, o); o += c.length; });
+      resolve({ pcm, rate, speech }); };
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } }).then(s => {
+      if (stopped) { s.getTracks().forEach(t => t.stop()); return; }
+      stream = s; src = ctx.createMediaStreamSource(s); node = ctx.createScriptProcessor(4096, 1, 1);
+      t0 = performance.now();
+      node.onaudioprocess = ev => {
+        if (stopped) return;
+        const d = ev.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
+        let q = 0; for (let i = 0; i < d.length; i++) q += d[i] * d[i]; const rms = Math.sqrt(q / d.length), now = performance.now();
+        // seuil relatif au bruit de fond (le plus faible niveau entendu), pour s'arrêter même dans une pièce bruyante
+        if (++frames > 1 && rms > 0) floor = Math.min(floor, rms);
+        if (rms > Math.max(0.015, floor * 4)) { speech = true; lastLoud = now; }
+        if (onLevel) onLevel(rms);
+        if ((speech && now - lastLoud > 1400) || now - t0 > 15000) finish();
+      };
+      src.connect(node); node.connect(ctx.destination);
+    }).catch(err => { stopped = true; cleanup(); reject(err); });
+  });
+  return { stop: () => finish && finish(), done };
+}
+/* Ramène l'enregistrement à 16 kHz et retire les silences du début et de la fin. */
+function to16k(pcm, rate){
+  const r = rate / 16000, n = Math.floor(pcm.length / r), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const a = Math.floor(i * r), b = Math.max(a + 1, Math.floor((i + 1) * r)); let s = 0; for (let j = a; j < b && j < pcm.length; j++) s += pcm[j]; out[i] = s / (b - a); }
+  const W = 160, lv = [];
+  for (let i = 0; i + W <= n; i += W) { let q = 0; for (let j = i; j < i + W; j++) q += out[j] * out[j]; lv.push(Math.sqrt(q / W)); }
+  const thr = Math.max(0.01, Math.min(...lv.filter(x => x > 0), 1) * 4, Math.max(...lv, 0) * 0.08);
+  let first = -1, last = -1; lv.forEach((x, k) => { if (x > thr) { if (first < 0) first = k * W; last = (k + 1) * W; } });
+  if (first < 0) return out;
+  return out.slice(Math.max(0, first - 4800), Math.min(n, last + 4800));
+}
+function wavURL(x){
+  const b = new ArrayBuffer(44 + x.length * 2), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, x.length * 2, true);
+  let peak = 0; for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i])); const g = peak > 0 ? Math.min(4, 0.9 / peak) : 1;
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * g)) * 32767, true);
+  return URL.createObjectURL(new Blob([b], { type:'audio/wav' }));
+}
+const ORAL_ERR = {
+  'not-allowed': 'Le micro est refusé. Autorise-le dans Réglages > Safari > Micro (ou réponds « Autoriser » à la demande).',
+  'no-speech': 'Je n\'ai rien entendu. Touche « Répéter », puis parle juste après.',
   'audio-capture': 'Le micro n\'est pas disponible. Vérifie qu\'une autre appli ne l\'utilise pas.',
-  'aborted': 'Écoute interrompue. Réessaie.'
+  'model': 'Le moteur de reconnaissance n\'a pas pu être chargé. Au premier usage, il faut Internet pour le télécharger (une seule fois).'
 };
-async function startRecorder(){
-  if (!navigator.mediaDevices || !window.MediaRecorder) return null;
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-    const rec = new MediaRecorder(stream), chunks = [];
-    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.start();
-    return { stop: () => new Promise(res => {
-      rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); res(chunks.length ? URL.createObjectURL(new Blob(chunks, {type: rec.mimeType || 'audio/mp4'})) : null); };
-      try { rec.stop(); } catch(e) { stream.getTracks().forEach(t => t.stop()); res(null); }
-    }) };
-  } catch(e) { return null; }
-}
-/* Bug de WebKit (Safari iPhone/iPad) : après une première dictée, le micro n'est plus rendu à la page
-   (« audio-capture » ou « aborted » dès la 2e phrase). Seul un rechargement de la page le libère.
-   On recharge donc la page entre deux écoutes, en gardant la série en cours dans sessionStorage. */
-const IS_WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Edg\/|Android/.test(navigator.userAgent);
-let oralHeard = false;
-const RESUME_KEY = 'oral:resume';
-function oralReloadIfNeeded(i, extra){
-  if (!IS_WEBKIT || !oralHeard) return false;
-  try {
-    sessionStorage.setItem(RESUME_KEY, JSON.stringify({t:Date.now(), deck: state.deck && state.deck.id, quiz:{qs:quiz.qs, i, results:quiz.results, id:quiz.id, title:quiz.title, mode:quiz.mode, retry:quiz.retry}, extra: extra || null}));
-  } catch(e) { return false; }
-  location.reload();
-  return true;
-}
-function oralResume(){
-  let r = null; try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY)); } catch(e){}
-  sessionStorage.removeItem(RESUME_KEY);
-  if (!r || Date.now() - r.t > 30*60*1000 || !r.quiz || !r.quiz.qs || r.quiz.i >= r.quiz.qs.length) return false;
-  state.tab = 'oral'; state.deck = deckById(r.deck) || null; renderNav();
-  quiz = {...r.quiz, logged:false, fromReload:true, again: () => { if (state.deck) start(); else quit(); }, resumed: r.extra};
-  show('quiz'); showQ();
-  return true;
-}
 function oralCard(q, card){
-  let best = null, attempts = 0, stopFn = null, myVoice = null, busy = false;
+  let best = null, attempts = 0, cap = null, myVoice = null, busy = false;
   const live = h('div', {class:'live', 'aria-live':'polite'});
+  const meter = h('div', {class:'meter', hidden:true}, h('i'));
   const fb = h('div', {'aria-live':'polite'});
   const listenBtn = h('button', {class:'btn ghost', onclick(){ playModel(q, 1); }}, '▶ Écouter');
   const slowBtn = h('button', {class:'btn ghost', onclick(){ playModel(q, 0.75); }}, 'Plus lentement');
@@ -2324,36 +2396,42 @@ function oralCard(q, card){
   const skipBtn = h('button', {class:'btn ghost', onclick: done}, 'Passer');
   nextBtn.hidden = true;
   function done(){
-    if (busy && stopFn) stopFn();
+    if (cap) { cap.stop(); cap = null; }
     stopModel();
     const ok = !!best && best.ok;
     quiz.results.push({q, ok, given: best ? best.text : ''}); record(q.deckId, q.key, ok);
-    if (quiz.i + 1 < quiz.qs.length && oralReloadIfNeeded(quiz.i + 1)) return;
     next();
   }
-  function setBusy(b){ busy = b; micBtn.classList.toggle('on', b); micBtn.textContent = b ? '■ J\'ai fini' : (attempts ? '🎙 Réessayer' : '🎙 Répéter'); listenBtn.disabled = slowBtn.disabled = b; }
+  function setBusy(b, label){ busy = b; micBtn.classList.toggle('on', b === 'rec'); micBtn.disabled = b === 'wait';
+    micBtn.textContent = b === 'rec' ? '■ J\'ai fini' : b === 'wait' ? (label || 'Analyse…') : (attempts ? '🎙 Réessayer' : '🎙 Répéter');
+    listenBtn.disabled = slowBtn.disabled = !!b; meter.hidden = b !== 'rec'; }
+  function fail(code, detail){
+    setBusy(false); live.textContent = '';
+    fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'),
+      h('div', null, ORAL_ERR[code] || 'Erreur inattendue.'), h('div', {class:'ex'}, 'Code : ' + code + (detail ? ' (' + detail + ')' : '') + ' · v' + APP_VERSION)),
+      h('div', {class:'row'}, h('button', {class:'chip', onclick: selfCheck}, 'Me noter moi-même')));
+  }
   function toggle(){
-    if (busy) { if (stopFn) stopFn(); return; }
-    if (SR && oralReloadIfNeeded(quiz.i, {best})) return;
-    releaseAudio(); fb.replaceChildren(); live.textContent = 'Je t\'écoute…';
-    if (!SR) return selfCheck();
-    let retried = false;
-    // Sur iPhone, la reconnaissance doit démarrer tout de suite dans le geste (pas d'attente avant start),
-    // et sans autre prise du micro en parallèle : on n'enregistre donc pas la voix pendant la correction.
-    setBusy(true);
-    const go = fresh => { try {
-      stopFn = oralListen(t => { live.textContent = t ? '« ' + t + ' »' : 'Je t\'écoute…'; }, alts => { oralHeard = true; setBusy(false); attempts++; grade(alts); }, fail, fresh);
-    } catch(e) { fail('start: ' + (e && e.message || e)); } };
-    const fail = err => {
-      if (err === 'aborted' && !retried) { retried = true; live.textContent = 'Je relance l\'écoute…'; return setTimeout(() => go(true), 400); }
-      setBusy(false); live.textContent = '';
-      const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-      fb.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de correction cette fois.'),
-        h('div', null, SR_ERR[err] || 'La reconnaissance vocale n\'a pas pu démarrer.'),
-        h('div', {class:'ex'}, 'Code : ' + err + (standalone ? ' · appli installée' : ' · navigateur') + ' · v' + APP_VERSION)),
-        h('div', {class:'row'}, h('button', {class:'chip', onclick: selfCheck}, 'Continuer sans correction automatique')));
-    };
-    go();
+    if (busy === 'rec') { if (cap) cap.stop(); return; }
+    if (busy) return;
+    releaseAudio(); fb.replaceChildren();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('audio-capture', 'getUserMedia');
+    try { cap = startCapture(lvl => { meter.firstChild.style.width = Math.min(100, lvl * 900) + '%'; }); }
+    catch(e) { return fail('audio-capture', e.name || e.message); }
+    setBusy('rec'); live.textContent = 'Je t\'écoute… dis la phrase, l\'enregistrement s\'arrête tout seul.';
+    cap.done.then(async r => {
+      cap = null;
+      if (!r.speech) return fail('no-speech');
+      const pcm = to16k(r.pcm, r.rate); myVoice = wavURL(pcm);
+      setBusy('wait', WH.enc ? 'Analyse…' : 'Chargement…'); live.textContent = WH.enc ? '' : 'Préparation du moteur de reconnaissance…';
+      try { await whisperLoad(); } catch(e) { return fail('model', e.message); }
+      setBusy('wait', 'Analyse…'); live.textContent = '';
+      let text;
+      try { text = await whisperTranscribe(pcm); } catch(e) { return fail('model', e.message); }
+      attempts++; setBusy(false);
+      if (!text) return fail('no-speech');
+      grade([text]);
+    }, e => fail(e && e.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture', e && (e.name || e.message)));
   }
   function grade(alts){
     const target = oralWords(q.prompt);
@@ -2384,23 +2462,19 @@ function oralCard(q, card){
     return h('div', {class:'row'}, h('button', {class:'chip', onclick(){ stopModel(); a.currentTime = 0; a.play(); }}, '▶ Ma voix'),
       h('button', {class:'chip', onclick(){ a.pause(); playModel(q, 1); }}, '▶ Le modèle'), h('span', {class:'hint'}, 'Compare les deux.'));
   }
-  async function selfCheck(){
+  function selfCheck(){
     live.textContent = '';
-    const recorder = await startRecorder();
     const finishSelf = ok => { best = {ok, text:'', errors:0}; done(); };
-    const verdict = () => h('div', {class:'row'}, h('button', {class:'btn', onclick(){ finishSelf(true); }}, 'Je l\'ai bien dit'), h('button', {class:'btn ghost', onclick(){ finishSelf(false); }}, 'À retravailler'));
-    if (!recorder) { fb.replaceChildren(h('div', {class:'fb bad'}, h('div', null, 'La correction automatique n\'est pas disponible dans ce navigateur. Répète à voix haute, puis note-toi.')), verdict()); return; }
-    setBusy(true);
-    stopFn = async () => { stopFn = null; myVoice = await recorder.stop(); setBusy(false); attempts++;
-      fb.replaceChildren(h('div', {class:'fb'}, h('div', null, 'Pas de correction automatique dans ce navigateur : écoute ta voix et le modèle, puis note-toi.')), voiceRow(), verdict()); };
-    live.textContent = 'Enregistrement… touche « J\'ai fini » quand tu as terminé.';
+    fb.replaceChildren(h('div', {class:'fb'}, h('div', null, myVoice ? 'Écoute ta voix et le modèle, puis note-toi.' : 'Répète la phrase à voix haute, puis note-toi.')),
+      myVoice ? voiceRow() : null,
+      h('div', {class:'row'}, h('button', {class:'btn', onclick(){ finishSelf(true); }}, 'Je l\'ai bien dit'), h('button', {class:'btn ghost', onclick(){ finishSelf(false); }}, 'À retravailler')));
   }
-  card.append(h('div', {class:'row'}, listenBtn, slowBtn), h('div', {class:'row'}, micBtn), live, fb, h('div', {class:'row'}, nextBtn, skipBtn));
-  const resumed = quiz.resumed; quiz.resumed = null;
-  if (resumed && resumed.best) { best = resumed.best; attempts = 1; setBusy(false); nextBtn.hidden = false; skipBtn.hidden = true; }
-  // après un rechargement, Safari refuse la lecture automatique : on attend un toucher
-  if (!quiz.fromReload) playModel(q, 1);
-  else quiz.fromReload = false, live.textContent = 'Touche « Écouter » pour entendre la phrase, puis « Répéter ».';
+  card.append(h('div', {class:'row'}, listenBtn, slowBtn), h('div', {class:'row'}, micBtn), meter, live, fb, h('div', {class:'row'}, nextBtn, skipBtn));
+  playModel(q, 1);
+  if (!WH.enc) { // premier usage : on télécharge le moteur pendant que la phrase est lue
+    WH.onProg = (n, t) => { if (!busy) live.textContent = n < t ? 'Téléchargement du moteur de reconnaissance (une seule fois) : ' + Math.round(n / 1e6) + ' / ' + Math.round(t / 1e6) + ' Mo' : 'Préparation du moteur…'; };
+    whisperLoad().then(() => { if (!busy && live.textContent.indexOf('moteur') >= 0) live.textContent = ''; }, e => { if (!busy) live.textContent = 'Moteur non chargé : il faut Internet au premier usage.'; });
+  }
 }
 function showQ(){
   const q = quiz.qs[quiz.i], box = $('#quiz'); box.replaceChildren();
@@ -2527,7 +2601,7 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='f70b7544', APP_DATE='05/12/2026';
+const APP_VERSION='4e693ed4', APP_DATE='05/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
@@ -2552,7 +2626,7 @@ const APP_VERSION='f70b7544', APP_DATE='05/12/2026';
     } catch(e) { label('Hors ligne · ' + APP_DATE); }
   };
 })();
-renderNav(); if (!oralResume()) { renderHome(); show('home'); } setSync('local'); initCloud();
+renderNav(); renderHome(); show('home'); setSync('local'); initCloud();
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>

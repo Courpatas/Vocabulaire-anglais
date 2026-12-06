@@ -9,6 +9,7 @@ Appli web installable (PWA) de FD pour apprendre l'anglais, en français. Héber
 - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/` : PWA et polices embarquées.
 - `version.json` : version en ligne, comparée à `APP_VERSION` par la pastille « ↻ v… » de l'accueil.
 - `bump.mjs` : **à lancer après chaque modification** de `index.html` (`node bump.mjs`), puis commit et push. Il ajoute aussi les mp3 de `audio/` au cache hors ligne de `sw.js`.
+- `models/whisper/`, `vendor/ort/` : moteur de reconnaissance vocale embarqué (voir `vendor/README.md`).
 - `audio/` : voix des phrases à répéter, générées par `tools/audio.py` (voix neuronale Kokoro, `af_heart`). Fichier = hachage FNV-1a de la phrase anglaise (`oralHash()` dans `index.html`).
 
 ## Dans `index.html`
@@ -23,7 +24,9 @@ Appli web installable (PWA) de FD pour apprendre l'anglais, en français. Héber
     - `verbs` : items `[infinitif, français, prétérit, participe passé, [phrase présent, past simple, present perfect]]`.
     - `match` : items `[anglais, français]`, joués par séries de 6 (`counts` personnalise les choix de longueur).
     - `oral` : items `[phrase anglaise, traduction]`, écrits dans `ORAL_TEXT` (`anglais | français`, `@id|titre|description` ouvre une série).
-      L'appli joue `audio/<hash>.mp3`, puis compare mot à mot la reconnaissance vocale du navigateur (Dictée d'Apple sur iPhone, réseau nécessaire) avec la phrase.
+      L'appli joue `audio/<hash>.mp3`, enregistre FD (arrêt auto après un silence), transcrit avec le moteur intégré puis compare mot à mot avec la phrase.
+      Moteur intégré : Whisper tiny.en (`models/whisper/`, ONNX int8) exécuté par onnxruntime-web (`vendor/ort/`), téléchargé au premier usage puis gardé par `sw.js` dans le cache `anglais-moteur-1`.
+      Ne pas revenir à la Dictée de Safari (webkitSpeechRecognition) : sur iPhone elle ne marche qu'une fois par page (bug WebKit).
       Après un ajout de phrases : `python3 -m venv /tmp/tts && /tmp/tts/bin/pip install kokoro-onnx soundfile`, puis `/tmp/tts/bin/python tools/audio.py`, puis `node bump.mjs`.
   - `mix: true` : deck virtuel (ex. tous les temps), exclu des statistiques pour éviter les doublons.
   - `noAll: true` : pas de choix « Tout » dans la longueur de série.
