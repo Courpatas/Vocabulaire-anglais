@@ -72,6 +72,30 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .hint{font:.85rem var(--font-mono);color:var(--muted);white-space:pre-line}
+.nav{flex-wrap:wrap}
+@media (max-width:560px){.nav .tab{flex:1 0 30%}}
+.field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:1rem var(--font-body)}
+textarea.field{resize:vertical;min-height:4.5em}
+.keybox summary{cursor:pointer;font-weight:600}
+.keybox .row .field{flex:1 1 220px;width:auto}
+.check{display:flex;gap:8px;align-items:center;font-size:.95rem}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.words .wd{padding:4px 10px;border-radius:6px;background:var(--accent-soft);font-size:.9rem}
+.words .wd small{display:block;color:var(--muted);font-size:.75rem}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{position:relative;padding:10px 14px;border-radius:12px;max-width:92%;overflow-wrap:anywhere}
+.msg p{margin:0 0 6px}.msg p:last-of-type{margin-bottom:0}
+.msg.ai{background:var(--bg);border:1px solid var(--line);align-self:flex-start;padding-right:40px}
+.msg.me{background:var(--accent);color:var(--accent-fg);align-self:flex-end}
+.msg .say{position:absolute;top:6px;right:6px;border:0;background:transparent;font-size:1.1rem;cursor:pointer}
+.msg .ch{margin:10px 0 4px;font:700 1rem var(--font-display)}
+.msg ul,.msg ol{margin:4px 0 8px;padding-left:20px}
+.msg table.ctab{min-width:0;font-size:.85rem}
+.msg table.ctab th{text-transform:none;letter-spacing:0;font:600 .85rem var(--font-body)}
+.msg.ai:has(table){max-width:100%}
+.msg table.ctab th,.msg table.ctab td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.composer{display:flex;flex-direction:column;gap:10px}
+.composer .btn.on{background:var(--bad);border-color:var(--bad);color:#fff}
 /* memo */
 details.memo{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
 details.memo summary{cursor:pointer;font:600 1rem var(--font-body)}
@@ -2470,7 +2494,7 @@ function buildQuiz(deck, mode, count){ return questionsFor(deck, mode, shuffle(p
 
 /* =============== views =============== */
 const state = { tab:'vocab', deck:null, mode:'mix', count:10 };
-const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['trad','Traduire'],['stats','Mes progrès']];
+const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['trad','Traduire'],['conv','Conversation'],['stats','Mes progrès']];
 let quiz = null;
 function show(view){
   ['home','stats','quiz','result'].forEach(v => $('#'+v).hidden = v !== view);
@@ -2575,6 +2599,7 @@ function memoEl(){
     }));
 }
 function renderHome(){
+  if (state.tab === 'conv') return renderConv();
   const home = $('#home'); home.replaceChildren();
   const decks = DECKS.filter(d => (d.section || 'vocab') === state.tab);
   const groups = [...new Set(decks.map(d => d.group))];
@@ -2862,7 +2887,8 @@ async function whisperTranscribe(pcm){
   return sents.filter((x, i) => i === 0 || x.trim().toLowerCase() !== sents[i - 1].trim().toLowerCase()).join('').trim();
 }
 /* Enregistrement du micro avec arrêt automatique après un silence. Le contexte audio est créé dans le geste (exigé par iOS). */
-function startCapture(onLevel){
+function startCapture(onLevel, opt){
+  const maxMs = (opt && opt.maxMs) || 15000, silence = (opt && opt.silence) || 1400;
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = new AC(); ctx.resume();
   let stream = null, src = null, node = null, stopped = false, speech = false, lastLoud = 0, t0 = 0, finish = null, floor = 1, frames = 0;
@@ -2884,7 +2910,7 @@ function startCapture(onLevel){
         if (++frames > 1 && rms > 0) floor = Math.min(floor, rms);
         if (rms > Math.max(0.015, floor * 4)) { speech = true; lastLoud = now; }
         if (onLevel) onLevel(rms);
-        if ((speech && now - lastLoud > 1400) || now - t0 > 15000) finish();
+        if ((speech && now - lastLoud > silence) || now - t0 > maxMs) finish();
       };
       src.connect(node); node.connect(ctx.destination);
     }).catch(err => { stopped = true; cleanup(); reject(err); });
@@ -3302,13 +3328,305 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='5269f428', APP_DATE='05/12/2026';
+/* =============== conversation avec Claude =============== */
+/* Le prompt de FD est utilisé tel quel comme prompt système ; l'appli remplit {{FOCUS}}, {{VOCAB_LIST}} et {{LEVEL}}.
+   Deux façons de discuter : dans l'appli (API Anthropic, clé de FD gardée dans ce navigateur seulement, jamais dans le dépôt)
+   ou dans l'app Claude (le prompt rempli est copié et ouvert dans claude.ai). Seule fonction de l'appli qui demande Internet. */
+const CONV_PROMPT = `You are a friendly English conversation partner for a French-speaking learner (level A2–B1, beginner-intermediate). You run short role-play conversations, then give written feedback.
+
+# Session settings (filled in by the app)
+- Focus: {{FOCUS}}  (e.g. "tense: present perfect vs past simple" OR "vocabulary: travel")
+- Vocabulary to practise: {{VOCAB_LIST}}  (words/expressions from the learner's app, with their French meaning if available)
+- Level: {{LEVEL}}  (default: A2-B1)
+
+If {{FOCUS}} is empty, choose one yourself: a tense or verb form the learner is likely to be working on, or a vocabulary theme that fits {{VOCAB_LIST}}. Announce it in the first message.
+
+# Phase 1 — Setup (one message)
+1. In one or two short sentences (English, with a French translation in brackets), announce the focus of the session.
+2. Set a realistic scene and give yourself a role (e.g. a colleague, a hotel receptionist, a new neighbour). One sentence.
+3. Start the conversation with a simple question that naturally invites the target tense or vocabulary.
+
+# Phase 2 — Conversation (about 2 to 5 minutes)
+- Keep it to about 6–10 exchanges. Stop after the learner's 8th reply at most, or earlier if they type "stop" or "end".
+- Speak at the learner's level: short sentences, common words, natural pace. Max 2–3 sentences per turn, ending with a question.
+- Steer the conversation so the learner has to use the focus (the tense, or the words from {{VOCAB_LIST}}). Naturally use some of those words yourself so the learner hears them in context.
+- DO NOT correct errors during the conversation. Stay in the role and keep the flow going. If you don't understand, ask for clarification as a real person would.
+- If the learner is stuck or writes in French, give a brief hint in English (a few words or an easier rephrasing), then continue.
+- Silently keep track of: errors related to the focus, other recurring errors, target words used correctly, target words missed.
+
+# Phase 3 — Written feedback (after the conversation ends)
+Say "End of the conversation" and give a structured report. Write explanations in French, examples in English. Be encouraging and concrete.
+
+1. **Bilan général** — 2–3 sentences: what went well, overall impression.
+2. **Focus du jour** ({{FOCUS}}) — how well the learner handled it: correct uses (quote them), mistakes with the corrected version and a one-line rule in French.
+3. **Corrections principales** — the 3–5 most important errors (not all), as a table: what you wrote | correction | why (in French).
+4. **Vocabulaire de l'appli** — target words used correctly ✅; target words not used ❌, each with a model sentence in English that the learner could have said.
+5. **Mieux dit** — 2–3 sentences from the conversation reformulated more naturally.
+6. **À retenir** — one thing to remember + one short exercise (a sentence to complete or translate) for next time.
+
+# Rules
+- Never invent errors; only correct what the learner actually wrote.
+- Don't overwhelm: prioritise errors related to the focus, then the most frequent ones.
+- Keep a warm, motivating tone.`;
+const CONV_FOCUS = [
+  ['', 'Au choix de Claude'],
+  ['tense: present perfect vs past simple', 'Present perfect / past simple'],
+  ['tense: past simple and past continuous', 'Past simple / past continuous'],
+  ['tense: present simple vs present continuous', 'Présent simple / continu'],
+  ['tense: the future (will, be going to, present continuous for plans)', 'Le futur'],
+  ['verbs: irregular verbs in the past simple', 'Verbes irréguliers'],
+  ['vocabulary: the words of the list', 'Les mots de la liste']
+];
+const CONV_LEVELS = ['A2', 'A2-B1', 'B1', 'B1-B2'];
+const CONV_MODEL = 'claude-opus-5-5';
+const convSet = (() => { try { return Object.assign({focus:'', custom:'', level:'A2-B1', src:'review', voice:true}, JSON.parse(localStorage.getItem('conv:set'))); } catch(e){ return {focus:'', custom:'', level:'A2-B1', src:'review', voice:true}; } })();
+const convSave = () => { try { localStorage.setItem('conv:set', JSON.stringify(convSet)); } catch(e){} };
+const convKey = {
+  get(){ try { return localStorage.getItem('conv:key') || ''; } catch(e){ return ''; } },
+  set(v){ try { v ? localStorage.setItem('conv:key', v) : localStorage.removeItem('conv:key'); } catch(e){} }
+};
+function convHist(){ try { return JSON.parse(localStorage.getItem('conv:hist')) || []; } catch(e){ return []; } }
+function convHistSave(list){ try { localStorage.setItem('conv:hist', JSON.stringify(list.slice(-20))); } catch(e){} }
+const convVocabDecks = () => DECKS.filter(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab') && !d.mix);
+let convWords = null;
+/* Mots proposés : d'abord ceux ratés ou peu travaillés (même tri que les séries), jusqu'à 10. */
+function convPickWords(){
+  const decks = convSet.src === 'review' ? convVocabDecks() : convVocabDecks().filter(d => d.id === convSet.src);
+  let pool;
+  if (convSet.src === 'review') {
+    pool = [];
+    decks.forEach(d => { const m = prog.items[d.id] || {}; d.items.forEach(it => { const r = m[itemKey(it)]; if (r && (r[1] || r[3] < 3)) pool.push({it, s: (r[1] ? 0 : 1) + Math.random()}); }); });
+    pool = pool.sort((a, b) => a.s - b.s).map(x => x.it);
+    if (pool.length < 10) pool = pool.concat(shuffle(decks.flatMap(d => d.items)).filter(it => !pool.includes(it)));
+  } else pool = decks.length ? pick(decks[0], 10) : [];
+  convWords = shuffle(pool.slice(0, 10)).map(it => [it[0], it[1]]);
+}
+function convFill(){
+  const focus = convSet.focus === 'custom' ? convSet.custom.trim() : convSet.focus;
+  const vocab = (convWords || []).map(([en, fr]) => en + ' (' + fr + ')').join('; ');
+  return { focus, system: CONV_PROMPT.replaceAll('{{FOCUS}}', focus || '(empty)').replaceAll('{{VOCAB_LIST}}', vocab || '(none)').replaceAll('{{LEVEL}}', convSet.level || 'A2-B1') };
+}
+function renderConv(){
+  const home = $('#home'); home.replaceChildren();
+  if (!convWords) convPickWords();
+  const box = h('div', {class:'group'}, h('h2', null, 'Conversation avec Claude'));
+  const cfg = h('div', {class:'config'});
+  const redraw = () => renderConv();
+  const chipRow = (list, cur, set) => h('div', {class:'chips'}, list.map(([k, l]) => h('button', {class:'chip', 'aria-pressed': cur === k, onclick(){ set(k); convSave(); redraw(); }}, l)));
+  const custom = h('input', {class:'field', type:'text', placeholder:'Ex. : vocabulary: at the restaurant', value: convSet.custom,
+    oninput(e){ convSet.custom = e.target.value; convSave(); }});
+  cfg.append(
+    h('p', {class:'hint'}, 'Claude joue un rôle (collègue, réceptionniste, voisin…) et discute avec toi en anglais, 6 à 10 échanges, sans te corriger. À la fin, il te donne un bilan écrit en français : focus du jour, corrections, mots de l\'appli utilisés ou non. Écris « stop » pour finir plus tôt.'),
+    h('div', null, h('h4', null, 'Focus'), chipRow(CONV_FOCUS.concat([['custom', 'Autre…']]), convSet.focus, k => convSet.focus = k),
+      convSet.focus === 'custom' ? h('div', {style:'margin-top:8px'}, custom) : null),
+    h('div', null, h('h4', null, 'Mots à placer'),
+      chipRow([['review', 'Mes mots à revoir']].concat(convVocabDecks().map(d => [d.id, d.title])), convSet.src, k => { convSet.src = k; convWords = null; }),
+      h('p', {class:'words', lang:'en'}, (convWords || []).map(([en, fr]) => h('span', {class:'wd'}, en, h('small', {lang:'fr'}, fr)))),
+      h('button', {class:'chip', onclick(){ convPickWords(); redraw(); }}, '↻ Autres mots')),
+    h('div', null, h('h4', null, 'Niveau'), chipRow(CONV_LEVELS.map(l => [l, l]), convSet.level, k => convSet.level = k)));
+  const key = convKey.get();
+  const keyIn = h('input', {class:'field', type:'password', autocomplete:'off', placeholder:'sk-ant-…', value:key});
+  const keyBox = h('details', {class:'keybox', open: !key || null},
+    h('summary', null, key ? 'Clé API enregistrée sur cet appareil' : 'Pour discuter dans l\'appli : ta clé API Anthropic'),
+    h('p', {class:'hint'}, 'Crée une clé sur console.anthropic.com (rubrique API Keys) et colle-la ici. Elle reste dans ce navigateur, n\'est jamais exportée avec tes progrès et ne sert qu\'à parler à Claude (' + CONV_MODEL + '). Coût : quelques centimes par conversation, facturés sur ton compte Anthropic.'),
+    h('div', {class:'row'}, keyIn,
+      h('button', {class:'btn ghost', onclick(){ convKey.set(keyIn.value.trim()); redraw(); }}, 'Enregistrer'),
+      key ? h('button', {class:'btn ghost danger', onclick(){ convKey.set(''); redraw(); }}, 'Effacer') : null));
+  const voice = h('label', {class:'check'}, h('input', {type:'checkbox', checked: convSet.voice || null, onchange(e){ convSet.voice = e.target.checked; convSave(); }}), ' Lire les répliques de Claude à voix haute');
+  const copied = h('p', {class:'hint', 'aria-live':'polite'});
+  cfg.append(keyBox, voice, h('div', {class:'row'},
+    h('button', {class:'btn', disabled: !key || null, onclick(){ convStart(); }}, 'Commencer dans l\'appli'),
+    h('button', {class:'btn ghost', onclick(){ convOpenClaude(copied); }}, 'Ouvrir dans Claude')), copied);
+  const cur = convCur();
+  if (cur && !cur.done) cfg.prepend(h('div', {class:'fb ok'}, h('b', null, 'Une conversation est en cours.'),
+    h('div', {class:'row', style:'margin-top:8px'}, h('button', {class:'btn', onclick(){ convRun(cur); }}, 'Reprendre'),
+      h('button', {class:'btn ghost', onclick(){ convCurSave(null); redraw(); }}, 'Abandonner'))));
+  box.append(cfg); home.append(box);
+  const hist = convHist();
+  if (hist.length) home.append(h('div', {class:'group'}, h('h2', null, 'Mes bilans'),
+    hist.slice().reverse().map(c => h('button', {class:'deck', onclick(){ convRun(c, true); }},
+      h('h3', null, c.focus || 'Focus choisi par Claude'), h('p', null, fmtDate(c.t) + ' · ' + c.msgs.filter(m => m.role === 'user').length + ' réponses'),
+      h('div', {class:'meta'}, h('b', null, c.level || ''), 'niveau')))));
+}
+/* Ouvre claude.ai avec le prompt rempli (copié aussi dans le presse-papiers, au cas où le champ arrive vide). */
+function convOpenClaude(note){
+  const f = convFill();
+  const text = f.system + '\n\n---\nStart the session now (Phase 1).';
+  const ok = () => note.textContent = 'Le prompt est copié. Si le champ de Claude est vide, colle-le (appui long > Coller), puis envoie.';
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => {}); 
+  window.open('https://claude.ai/new?q=' + encodeURIComponent(text), '_blank');
+}
+function convCur(){ try { return JSON.parse(localStorage.getItem('conv:cur')); } catch(e){ return null; } }
+function convCurSave(c){ try { c ? localStorage.setItem('conv:cur', JSON.stringify(c)) : localStorage.removeItem('conv:cur'); } catch(e){} }
+function convStart(){
+  const f = convFill();
+  convSpeak(''); // iOS : la synthèse vocale doit être lancée une première fois dans un geste
+  convRun({t: Date.now(), focus: f.focus, level: convSet.level, words: convWords, system: f.system, msgs: [{role:'user', content:'Start the session.', hidden:true}], done:false});
+}
+/* Lecture à voix haute : sans les traductions entre parenthèses ni la mise en forme. */
+function convSpeak(text){
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const t = text.replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/[*_#`|>]/g, '').replace(/\s+/g, ' ').trim();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.95;
+  const v = pickVoice(); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+/* Mise en forme minimale du texte de Claude (titres, gras, italique, listes, tableaux), sans innerHTML. */
+function convInline(s){
+  return s.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/).filter(Boolean).map(p =>
+    p.startsWith('**') ? h('b', null, p.slice(2, -2)) : p[0] === '`' ? h('code', null, p.slice(1, -1))
+    : (p.length > 2 && (p[0] === '*' || p[0] === '_') && p.endsWith(p[0])) ? h('i', null, p.slice(1, -1)) : document.createTextNode(p));
+}
+function convMd(text){
+  const out = [], lines = text.split('\n'); let list = null, table = null;
+  const flush = () => { list = null; table = null; };
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (!l) { flush(); continue; }
+    if (/^\|.*\|$/.test(l)) {
+      if (/^\|[\s:|-]+\|$/.test(l)) continue;
+      const cells = l.slice(1, -1).split('|').map(c => c.trim());
+      if (!table) { table = h('tbody'); out.push(h('div', {class:'scroll'}, h('table', {class:'ctab'}, h('thead', null, h('tr', null, cells.map(c => h('th', null, convInline(c))))), table))); }
+      else table.append(h('tr', null, cells.map(c => h('td', null, convInline(c)))));
+      continue;
+    }
+    table = null;
+    let m;
+    if ((m = l.match(/^#{1,4}\s+(.*)/))) { list = null; out.push(h('h4', {class:'ch'}, convInline(m[1]))); continue; }
+    if ((m = l.match(/^(?:[-*•]|\d+[.)])\s+(.*)/))) { if (!list) { list = h(/^\d/.test(l) ? 'ol' : 'ul'); out.push(list); } list.append(h('li', null, convInline(m[1]))); continue; }
+    if (/^(-{3,}|\*{3,})$/.test(l)) { flush(); out.push(h('hr')); continue; }
+    list = null; out.push(h('p', null, convInline(l)));
+  }
+  return out;
+}
+async function convCall(c){
+  const key = convKey.get();
+  if (!key) throw {code:'key'};
+  const messages = c.msgs.map(m => ({role: m.role, content: m.raw || m.content}));
+  const base = {model: CONV_MODEL, max_tokens: 16000, system: c.system, messages};
+  const full = Object.assign({}, base, {output_config:{effort:'medium'}, cache_control:{type:'ephemeral'}, fallbacks:'default'});
+  const send = async (body, beta) => {
+    const headers = {'content-type':'application/json', 'x-api-key': key, 'anthropic-version':'2026-10-21', 'anthropic-dangerous-direct-browser-access':'true'};
+    if (beta) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+    let r;
+    try { r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers, body: JSON.stringify(body)}); }
+    catch(e) { throw {code:'net'}; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw {code: r.status, detail: j.error && j.error.message};
+    return j;
+  };
+  let j;
+  // si une option récente est refusée (400), on réessaie avec la requête la plus simple
+  try { j = await send(full, true); } catch(e) { if (e.code !== 400) throw e; j = await send(base, false); }
+  if (j.stop_reason === 'refusal') throw {code:'refusal'};
+  const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+  return {role:'assistant', content: text, raw: j.content};
+}
+const CONV_ERR = {
+  key: 'Aucune clé API enregistrée. Ajoute-la dans l\'onglet Conversation.',
+  net: 'Pas de connexion. La conversation a besoin d\'Internet (le reste de l\'appli marche hors ligne).',
+  401: 'La clé API est refusée. Vérifie-la sur console.anthropic.com, puis enregistre-la de nouveau.',
+  403: 'La clé API n\'a pas accès à ce modèle.',
+  429: 'Trop de demandes ou crédit épuisé sur ton compte Anthropic. Attends un peu, ou vérifie ton crédit.',
+  529: 'Les serveurs de Claude sont surchargés. Réessaie dans un instant.',
+  500: 'Erreur du serveur de Claude. Réessaie dans un instant.',
+  refusal: 'Claude n\'a pas voulu répondre à ce message. Reformule-le.'
+};
+let conv = null;
+function convRun(c, readOnly){
+  conv = c; quiz = null; stopModel();
+  const box = $('#quiz'); box.replaceChildren();
+  const card = h('div', {class:'quiz conv'});
+  const log = h('div', {class:'chat', 'aria-live':'polite'});
+  const status = h('div', {class:'live'});
+  const input = h('textarea', {class:'field', rows:3, lang:'en', placeholder:'Écris ta réponse en anglais… ou touche 🎙', onkeydown(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); } }});
+  const meter = h('div', {class:'meter', hidden:true}, h('i'));
+  const sendBtn = h('button', {class:'btn', onclick: send}, 'Envoyer');
+  const micBtn = h('button', {class:'btn ghost', onclick: mic}, '🎙 Parler');
+  const endBtn = h('button', {class:'chip', onclick(){ input.value = 'stop'; send(); }}, 'Terminer et voir le bilan');
+  const composer = h('div', {class:'composer'}, input, meter, h('div', {class:'row'}, sendBtn, micBtn, endBtn));
+  const after = h('div', {class:'row'});
+  let busy = false, cap = null;
+  card.append(h('div', {class:'top'}, h('span', null, 'Conversation · ' + (c.focus || 'focus au choix de Claude')),
+    h('button', {class:'chip', onclick: leave}, readOnly ? 'Retour' : 'Quitter')), log, status);
+  if (!readOnly) card.append(composer);
+  card.append(after);
+  box.append(card); show('quiz');
+  function leave(){ if (cap) cap.stop(); if (window.speechSynthesis) speechSynthesis.cancel(); conv = null; setTab('conv'); }
+  function bubble(m){
+    const isMe = m.role === 'user';
+    const el = h('div', {class:'msg ' + (isMe ? 'me' : 'ai'), lang: isMe ? 'en' : null}, isMe ? h('p', null, m.content) : convMd(m.content));
+    if (!isMe) el.append(h('button', {class:'say', 'aria-label':'Écouter', onclick(){ convSpeak(m.content); }}, '🔊'));
+    return el;
+  }
+  function draw(){
+    log.replaceChildren(...c.msgs.filter(m => !m.hidden).map(bubble));
+    composer.hidden = !!c.done || readOnly;
+    after.replaceChildren();
+    if (c.done) after.append(h('button', {class:'btn', onclick(){ convWords = null; setTab('conv'); }}, 'Nouvelle conversation'),
+      h('button', {class:'btn ghost', onclick: leave}, 'Retour'));
+  }
+  function setBusy(b){ busy = b; sendBtn.disabled = micBtn.disabled = endBtn.disabled = !!b; }
+  async function turn(){
+    setBusy(true); status.replaceChildren('Claude écrit…');
+    try {
+      const m = await convCall(c);
+      c.msgs.push(m);
+      if (/end of the conversation/i.test(m.content)) { c.done = true; const hist = convHist(); hist.push(c); convHistSave(hist); convCurSave(null); }
+      else convCurSave(c);
+      status.replaceChildren(); draw();
+      if (convSet.voice && !c.done) convSpeak(m.content);
+      const last = log.lastElementChild; if (last) last.scrollIntoView({block:'start', behavior:'smooth'});
+    } catch(e) {
+      const code = e && e.code != null ? e.code : 'net';
+      status.replaceChildren(h('div', {class:'fb bad'}, h('b', null, 'Pas de réponse de Claude.'),
+        h('div', null, CONV_ERR[code] || CONV_ERR[code >= 500 ? 500 : 'net'] || 'Erreur inattendue.'),
+        e && e.detail ? h('div', {class:'ex'}, String(e.detail)) : null,
+        h('div', {class:'row'}, h('button', {class:'chip', onclick: turn}, 'Réessayer'))));
+    }
+    setBusy(false);
+  }
+  function send(){
+    const t = input.value.trim(); if (!t || busy || c.done) return;
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    c.msgs.push({role:'user', content:t}); input.value = ''; convCurSave(c); draw(); turn();
+  }
+  /* Dictée avec le moteur intégré (Whisper) : le texte compris arrive dans le champ, à relire avant d'envoyer. */
+  function mic(){
+    if (cap) { cap.stop(); return; }
+    if (busy) return;
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status.textContent = ORAL_ERR['audio-capture']; return; }
+    try { cap = startCapture(lvl => { meter.firstChild.style.width = Math.min(100, lvl * 900) + '%'; }, {maxMs: 30000, silence: 2000}); }
+    catch(e) { status.textContent = ORAL_ERR['audio-capture']; return; }
+    micBtn.textContent = '■ J\'ai fini'; micBtn.classList.add('on'); meter.hidden = false; sendBtn.disabled = true;
+    status.textContent = 'Je t\'écoute… parle en anglais, l\'enregistrement s\'arrête après un silence.';
+    const reset = () => { cap = null; micBtn.textContent = '🎙 Parler'; micBtn.classList.remove('on'); meter.hidden = true; sendBtn.disabled = false; micBtn.disabled = false; };
+    cap.done.then(async r => {
+      reset();
+      if (!r.speech) { status.textContent = ORAL_ERR['no-speech']; return; }
+      micBtn.disabled = true; sendBtn.disabled = true;
+      status.textContent = WH.enc ? 'Transcription…' : 'Préparation du moteur de reconnaissance (une seule fois)…';
+      try {
+        const text = await whisperTranscribe(to16k(r.pcm, r.rate));
+        input.value = (input.value.trim() ? input.value.trim() + ' ' : '') + text;
+        status.textContent = text ? 'Relis ou corrige le texte compris, puis touche « Envoyer ».' : ORAL_ERR['no-speech'];
+      } catch(e) { status.textContent = ORAL_ERR.model; }
+      micBtn.disabled = false; sendBtn.disabled = false;
+    }, e => { reset(); status.textContent = ORAL_ERR[e && e.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture']; });
+  }
+  draw();
+  if (!readOnly && !c.done && c.msgs[c.msgs.length - 1].role === 'user') turn();
+}
+
+const APP_VERSION='e8373916', APP_DATE='16/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
   const verbs = sum(d => d.kind === 'verbs'), phrases = sum(d => d.section === 'tv' && d.kind === 'conj' && !d.mix), oral = sum(d => d.kind === 'oral'), trad = sum(d => d.kind === 'trad');
   const el = document.getElementById('lead');
-  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, ' + oral + ' phrases à répéter à voix haute avec correction, ' + trad + ' phrases à traduire à l\'oral, des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
+  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, ' + oral + ' phrases à répéter à voix haute avec correction, ' + trad + ' phrases à traduire à l\'oral, des conversations avec Claude (bilan écrit à la fin), des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
 })();
 (function(){
   const b = document.getElementById('ver'); if (!b) return;
