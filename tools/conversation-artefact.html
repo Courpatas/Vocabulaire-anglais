@@ -55,10 +55,22 @@ th{background:var(--soft)}
 .hist small{color:var(--mut)}
 .check{display:flex;gap:8px;align-items:center}
 .check input{width:20px;height:20px}
+.ctx{background:var(--soft);border-radius:12px;padding:14px 16px}
+.ctx p{margin:0 0 6px}.ctx p:last-child{margin:0}
+.stage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0}
+.orb{width:150px;height:150px;border-radius:50%;border:0;background:var(--ac);color:var(--acf);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px;box-shadow:0 0 0 0 var(--soft);transition:box-shadow .3s,background .3s}
+.orb .ic{font-size:2.4rem;line-height:1}.orb .lb{font-size:.78rem;line-height:1.25;text-align:center}
+.orb.listen{background:var(--bad);color:#fff;box-shadow:0 0 0 14px var(--badsoft);animation:pulse 1.4s ease-in-out infinite}
+.orb.speak{box-shadow:0 0 0 14px var(--soft)}
+.orb.think{opacity:.7}
+@keyframes pulse{50%{box-shadow:0 0 0 22px var(--badsoft)}}
+.heard{color:var(--mut);text-align:center;min-height:1.4em;max-width:50ch}
+.ver{position:absolute;top:14px;right:0;font-size:.78rem;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+header{position:relative;padding-right:90px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body><main>
-<header><h1>Conversation en anglais</h1>
-<p class="lead">Claude joue un rôle et discute avec toi en anglais, 6 à 10 échanges, sans te corriger. À la fin, il te donne un bilan écrit en français. Tout passe par ton compte Claude, sans clé API.</p></header>
+<header><span class="ver" title="Version de la page">v2 · 16/12</span><h1>Conversation en anglais</h1>
+<p class="lead">Claude joue un rôle et discute avec toi en anglais, à voix haute, 6 à 10 échanges, sans te corriger. À la fin, il te donne un bilan écrit en français. Tout passe par ton compte Claude, sans clé API.</p></header>
 <section id="setup" class="card"></section>
 <section id="histbox" hidden><h2>Mes conversations</h2><div class="hist" id="hist"></div></section>
 <section id="chatbox" class="card" hidden></section>
@@ -151,6 +163,7 @@ function speak(t){ if (!tts) return; tts.speak(spoken(t), {language:'en'}).catch
 let conv = null;
 function newId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function begin(){
+  if (dict) { wireDict(); dict.start().then(() => dict.stop()).catch(() => {}); } // la 1re demande du micro doit venir d'un clic
   const f = fill();
   conv = {id:newId(), t:Date.now(), focus:f.focus, level:set.level, words, msgs:[{role:'user', content: f.text + '\n\n---\nStart the session now (Phase 1).', hidden:true}], done:false};
   openChat();
@@ -161,21 +174,40 @@ async function persist(){
   try { await db.collection('data/users/' + uid).doc(conv.id).set(JSON.parse(JSON.stringify(conv))); } catch(e){}
   loadHist();
 }
+/* Les gestionnaires de dictée sont posés une seule fois ; chaque écran de conversation branche les siens ici. */
+const dh = {partial(){}, final(){}, state(){}};
+let dictWired = false;
+function wireDict(){ if (!dict || dictWired) return; dictWired = true;
+  dict.onPartial(e => dh.partial(e)); dict.onFinal(e => dh.final(e)); dict.onState(e => dh.state(e)); }
 function openChat(readOnly){
-  const c = conv, box = $('chatbox'); box.replaceChildren();
+  const c = conv, box = $('chatbox'); box.replaceChildren(); wireDict();
   $('setup').hidden = true; $('histbox').hidden = true; box.hidden = false; scrollTo(0, 0);
+  const voiceMode = !!dict;
+  let showText = !voiceMode || readOnly || c.done;
+  const ctx = h('div', {class:'ctx'});
   const log = h('div', {class:'chat', 'aria-live':'polite'}), status = h('div', {class:'live'});
+  const orb = h('button', {class:'orb', onclick: orbClick}, h('span', {class:'ic'}, '🎙'), h('span', {class:'lb'}, 'Touche pour parler'));
+  const heard = h('p', {class:'heard', lang:'en'});
   const input = h('textarea', {id:'reply', rows:3, lang:'en', placeholder:'Écris ta réponse en anglais…'});
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); } });
-  const sendBtn = h('button', {class:'btn', onclick: send}, 'Envoyer');
-  const micBtn = dict ? h('button', {class:'btn ghost', onclick: mic}, '🎙 Parler') : null;
-  const endBtn = h('button', {class:'chip', onclick(){ input.value = 'stop'; send(); }}, 'Terminer et voir le bilan');
-  const composer = h('div', {style:'display:flex;flex-direction:column;gap:10px'}, input, h('div', {class:'row'}, sendBtn, micBtn, endBtn),
-    dict ? null : h('p', {class:'hint'}, 'Pour parler au lieu d\'écrire, touche le micro du clavier de ton iPhone.'));
+  const sendBtn = h('button', {class:'btn', onclick(){ send(); }}, 'Envoyer');
+  const replayBtn = h('button', {class:'chip', onclick(){ const m = lastAi(); if (m) sayThen(m.content); }}, '↻ Réécouter');
+  const textBtn = h('button', {class:'chip', onclick(){ showText = !showText; draw(); }});
+  const endBtn = h('button', {class:'chip', onclick(){ send('stop'); }}, 'Terminer et voir le bilan');
+  const stage = h('div', {class:'stage'}, orb, heard);
+  const typing = h('div', {style:'display:flex;flex-direction:column;gap:10px'}, input, h('div', {class:'row'}, sendBtn),
+    voiceMode ? null : h('p', {class:'hint'}, 'Pour parler au lieu d\'écrire, touche le micro du clavier de ton iPhone.'));
+  const tools = h('div', {class:'row'}, replayBtn, textBtn, endBtn);
   const after = h('div', {class:'row'});
-  box.append(h('div', {class:'top'}, h('span', null, c.focus || 'Focus au choix de Claude'), h('button', {class:'chip', onclick: leave}, 'Retour')), log, status, composer, after);
-  let busy = false, ctrl = null, listening = false;
-  function leave(){ if (ctrl) ctrl.abort(); if (tts) tts.stop(); if (dict && listening) dict.stop(); conv = null; box.hidden = true; $('setup').hidden = false; renderSetup(); loadHist(); }
+  box.append(h('div', {class:'top'}, h('span', null, c.focus || 'Focus au choix de Claude'), h('button', {class:'chip', onclick: leave}, 'Retour')),
+    ctx, stage, status, log, typing, tools, after);
+  let busy = false, ctrl = null, listening = false, buf = '', partial = '', quiet = null, phase = 'idle', alive = true, wantSend = false;
+  const lastAi = () => [...c.msgs].reverse().find(m => m.role === 'assistant');
+  function setPhase(p){ phase = p;
+    orb.className = 'orb ' + p; orb.disabled = p === 'think' || c.done;
+    orb.firstChild.textContent = p === 'speak' ? '🔊' : p === 'think' ? '…' : '🎙';
+    orb.lastChild.textContent = p === 'speak' ? 'Claude parle · touche pour l\'interrompre' : p === 'listen' ? 'Je t\'écoute · touche quand tu as fini' : p === 'think' ? 'Claude réfléchit…' : 'Touche pour parler'; }
+  function leave(){ alive = false; clearTimeout(quiet); if (ctrl) ctrl.abort(); if (tts) tts.stop(); if (dict && listening) dict.stop().catch(() => {}); conv = null; box.hidden = true; $('setup').hidden = false; renderSetup(); loadHist(); }
   function bubble(m){
     if (m.role === 'user') return h('div', {class:'msg me', lang:'en'}, h('p', null, m.content));
     const el = h('div', {class:'msg ai' + (/\|/.test(m.content) ? ' wide' : '')}, md(m.content));
@@ -183,55 +215,89 @@ function openChat(readOnly){
     return el;
   }
   function draw(){
-    log.replaceChildren(...c.msgs.filter(m => !m.hidden).map(bubble));
-    composer.hidden = c.done || readOnly;
+    const ais = c.msgs.filter(m => m.role === 'assistant');
+    // Contexte : la mise en place de Claude (1er message), sans le reste de l'échange
+    ctx.replaceChildren(...(ais[0] && !c.done ? [h('h2', null, 'Le contexte'), ...md(ais[0].content)] : []));
+    ctx.hidden = !ctx.childNodes.length || (showText && !c.done && voiceMode === false);
+    const visible = c.msgs.filter(m => !m.hidden && !(m === ais[0] && !showText));
+    log.replaceChildren(...(c.done ? [bubble(lastAi())] : showText ? visible.map(bubble) : []));
+    log.hidden = !log.childNodes.length;
+    stage.hidden = !voiceMode || c.done || readOnly;
+    heard.hidden = !showText;
+    typing.hidden = c.done || readOnly || (voiceMode && !showText);
+    tools.hidden = c.done || readOnly;
+    replayBtn.hidden = !tts || !ais.length;
+    textBtn.textContent = showText ? 'Masquer le texte' : 'Afficher le texte';
+    textBtn.hidden = !voiceMode;
     after.replaceChildren();
-    if (c.done) after.append(h('button', {class:'btn', onclick(){ pickWords(); leave(); }}, 'Nouvelle conversation'));
+    if (c.done) after.append(h('button', {class:'btn', onclick(){ pickWords(); leave(); }}, 'Nouvelle conversation'),
+      readOnly ? null : h('button', {class:'chip', onclick(){ showText = !showText; log.replaceChildren(...(showText ? c.msgs.filter(m => !m.hidden).map(bubble) : [bubble(lastAi())])); }}, 'Revoir toute la conversation'));
   }
-  function setBusy(b){ busy = b; sendBtn.disabled = endBtn.disabled = b; if (micBtn) micBtn.disabled = b && !listening; }
+  /* Claude parle, puis le micro s'ouvre tout seul. */
+  function sayThen(text){
+    if (!alive) return;
+    if (dict && listening) { wantSend = false; dict.stop().catch(() => {}); }
+    if (tts && set.voice) { setPhase('speak'); tts.speak(spoken(text), {language:'en'}).then(() => { if (alive && phase === 'speak') listen(); }, () => { if (alive && phase === 'speak') listen(); }); }
+    else listen();
+  }
+  function listen(){
+    if (!dict || c.done || busy || !alive) { setPhase('idle'); return; }
+    buf = ''; partial = ''; heard.textContent = ''; wantSend = false;
+    dict.start().catch(e => { setPhase('idle'); if (e && e.code === 'not_granted') status.textContent = 'Micro refusé : affiche le texte pour écrire.'; });
+  }
+  function orbClick(){
+    if (phase === 'speak') { if (tts) tts.stop(); setPhase('idle'); listen(); return; }
+    if (phase === 'listen') { finish(); return; }
+    if (phase === 'idle') { if (tts) tts.stop(); listen(); }
+  }
+  function finish(){ clearTimeout(quiet); wantSend = true; dict.stop().catch(() => {}); }
+  const said = () => (buf + (partial ? ' ' + partial : '')).trim();
+  dh.partial = ({text}) => { partial = text || ''; heard.textContent = said(); armQuiet(); };
+  dh.final = ({text}) => { buf = (buf + ' ' + (text || '')).trim(); partial = ''; heard.textContent = said(); armQuiet(); };
+  dh.state = ({state}) => {
+    listening = state === 'listening';
+    if (listening) { setPhase('listen'); return; }
+    clearTimeout(quiet);
+    if (phase !== 'listen') return;
+    const t = said();
+    wantSend = false;
+    if (t && alive && !busy) send(t); else setPhase('idle');
+  };
+  // une pause de 2 secondes après avoir parlé = fin de la réponse, envoyée toute seule
+  function armQuiet(){ clearTimeout(quiet); quiet = setTimeout(() => { if (listening && said()) finish(); }, 2000); }
   async function turn(){
-    setBusy(true); status.replaceChildren('Claude réfléchit…');
-    const live = h('div', {class:'msg ai'}); let shown = false;
+    busy = true; sendBtn.disabled = endBtn.disabled = true; setPhase('think'); status.replaceChildren();
     ctrl = new AbortController();
     try {
-      const r = await sample(c.msgs.map(m => ({role:m.role, content:m.content})), { cache:false, signal: ctrl.signal,
-        onText({text}){ if (!text || /^Thinking/.test(text)) return; if (!shown) { log.append(live); shown = true; status.replaceChildren(); } live.replaceChildren(...md(text)); } });
-      if (live.isConnected) live.remove();
+      const r = await sample(c.msgs.map(m => ({role:m.role, content:m.content})), { cache:false, signal: ctrl.signal });
       const text = (r && r.text || '').trim();
       if (!text) throw {code:'empty'};
       c.msgs.push({role:'assistant', content:text});
       if (/end of the conversation/i.test(text)) c.done = true;
-      status.replaceChildren(); draw(); persist();
-      if (set.voice && !c.done) speak(text);
-      log.lastElementChild && log.lastElementChild.scrollIntoView({block:'start', behavior:'smooth'});
+      busy = false; draw(); persist();
+      if (c.done) { setPhase('idle'); scrollTo({top:0}); }
+      else if (voiceMode) sayThen(text);
+      else { setPhase('idle'); if (set.voice) speak(text); log.lastElementChild && log.lastElementChild.scrollIntoView({block:'start', behavior:'smooth'}); }
     } catch(e) {
-      if (live.isConnected) live.remove();
-      if (e && e.name === 'AbortError') { setBusy(false); return; }
+      busy = false; setPhase('idle');
+      if (e && e.name === 'AbortError') return;
       const code = e && e.code;
       const msg = code === 'not_granted' ? 'Tu n\'as pas autorisé cette page à interroger Claude. Recharge-la et accepte la demande.'
         : code === 'rate_limited' ? 'Tu as atteint la limite d\'utilisation de Claude pour le moment. Réessaie un peu plus tard.'
         : 'Claude n\'a pas pu répondre (' + (code || 'erreur') + '). Vérifie ta connexion, puis réessaie.';
       status.replaceChildren(h('div', {class:'err'}, msg, h('div', {class:'row', style:'margin-top:8px'}, code === 'not_granted' ? null : h('button', {class:'chip', onclick: turn}, 'Réessayer'))));
     }
-    ctrl = null; setBusy(false);
+    ctrl = null; sendBtn.disabled = endBtn.disabled = false;
   }
-  function send(){
-    const t = input.value.trim(); if (!t || busy || c.done) return;
-    if (tts) tts.stop(); if (dict && listening) dict.stop();
-    c.msgs.push({role:'user', content:t}); input.value = ''; draw(); persist(); turn();
+  function send(given){
+    const t = (given != null ? given : input.value).trim(); if (!t || busy || c.done) return;
+    if (tts) tts.stop(); if (dict && listening) { wantSend = false; dict.stop().catch(() => {}); }
+    clearTimeout(quiet); heard.textContent = '';
+    c.msgs.push({role:'user', content:t}); if (given == null) input.value = ''; draw(); persist(); turn();
   }
-  function mic(){
-    if (listening) { dict.stop(); return; }
-    if (tts) tts.stop();
-    const base = input.value.trim(); let fin = base;
-    dict.onPartial(({text}) => { input.value = (fin ? fin + ' ' : '') + text; });
-    dict.onFinal(({text}) => { fin = (fin ? fin + ' ' : '') + text; input.value = fin; });
-    dict.onState(({state}) => { listening = state === 'listening'; micBtn.classList.toggle('on', listening); micBtn.textContent = listening ? '■ J\'ai fini' : '🎙 Parler';
-      status.textContent = listening ? 'Je t\'écoute… parle en anglais.' : ''; });
-    dict.start().catch(e => { status.textContent = e && e.code === 'not_granted' ? 'Micro refusé : écris ta réponse.' : 'Le micro n\'a pas démarré. Réessaie.'; });
-  }
-  draw();
+  draw(); setPhase('idle');
   if (!readOnly && !c.done && c.msgs[c.msgs.length - 1].role === 'user') turn();
+  else if (!readOnly && !c.done && voiceMode) status.textContent = 'Touche le micro pour répondre.';
 }
 async function loadHist(){
   const list = $('hist'); let items = [];
