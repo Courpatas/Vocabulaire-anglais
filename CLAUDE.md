@@ -35,6 +35,10 @@ Appli web installable (PWA) de FD pour apprendre l'anglais, en français. Héber
       qui diffère fait échouer. Prononciation : mots compris comme un mot voisin (`trSoundsLike`). Pas de chiffres dans les phrases.
   - `mix: true` : deck virtuel (ex. tous les temps), exclu des statistiques pour éviter les doublons.
   - `noAll: true` : pas de choix « Tout » dans la longueur de série.
+- Onglet Conversation (`state.tab === 'conv'`, `renderConv()`) : ouvre l'artefact claude.ai « Conversation en anglais » (`CONV_URL`),
+  qui interroge Claude avec le compte de FD (capacité `sample`, sans clé API), avec le prompt de FD tel quel (`{{FOCUS}}`, `{{VOCAB_LIST}}`, `{{LEVEL}}`
+  remplis par l'artefact). L'artefact contient sa propre copie du vocabulaire des fiches ; l'onglet propose 10 mots à revoir à copier puis coller.
+  Copie du code de l'artefact : `tools/conversation-artefact.html` (à republier sur claude.ai après modification ; le dépôt ne le déploie pas).
 - `GLOSS` / `EXTRA_GLOSS` : sens français des mots de liaison, utilisés pour afficher la traduction de chaque proposition.
 - Progrès : stockés dans `localStorage` (`prog:v2`), exportables et importables depuis « Mes progrès ». La synchro de compte Claude n'existe que dans l'artefact claude.ai, pas ici.
 - Le texte d'accueil calcule lui-même le nombre de mots, de verbes et de phrases.
@@ -43,4 +47,4 @@ Appli web installable (PWA) de FD pour apprendre l'anglais, en français. Héber
 - Répondre et écrire l'interface en français ; les exemples d'anglais doivent être naturels et corrects.
 - Après un ajout d'exercices : ouvrir `index.html` dans un navigateur et vérifier qu'aucune erreur n'apparaît dans la console.
 - Toujours terminer par `node bump.mjs`, sinon l'appli installée ne se met pas à jour.
-- Ne pas ajouter de dépendance externe ni de requête réseau : l'appli doit rester utilisable hors ligne.
+- Ne pas ajouter de dépendance externe ni de requête réseau : l'appli doit rester utilisable hors ligne (seule exception : l'onglet Conversation, qui renvoie vers claude.ai).

@@ -67,11 +67,17 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:500 .9rem var(--font-body);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn{padding:12px 20px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);font:600 1rem var(--font-body);cursor:pointer}
+a.btn{display:inline-block;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--accent)}
 .btn.danger{border-color:var(--bad);color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .hint{font:.85rem var(--font-mono);color:var(--muted);white-space:pre-line}
+.nav{flex-wrap:wrap}
+@media (max-width:560px){.nav .tab{flex:1 0 30%}}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.words .wd{padding:4px 10px;border-radius:6px;background:var(--accent-soft);font-size:.9rem}
+.words .wd small{display:block;color:var(--muted);font-size:.75rem}
 /* memo */
 details.memo{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
 details.memo summary{cursor:pointer;font:600 1rem var(--font-body)}
@@ -2470,7 +2476,7 @@ function buildQuiz(deck, mode, count){ return questionsFor(deck, mode, shuffle(p
 
 /* =============== views =============== */
 const state = { tab:'vocab', deck:null, mode:'mix', count:10 };
-const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['trad','Traduire'],['stats','Mes progrès']];
+const TABS = [['vocab','Vocabulaire'],['tv','Temps et verbes'],['oral','Répéter'],['trad','Traduire'],['conv','Conversation'],['stats','Mes progrès']];
 let quiz = null;
 function show(view){
   ['home','stats','quiz','result'].forEach(v => $('#'+v).hidden = v !== view);
@@ -2575,6 +2581,7 @@ function memoEl(){
     }));
 }
 function renderHome(){
+  if (state.tab === 'conv') return renderConv();
   const home = $('#home'); home.replaceChildren();
   const decks = DECKS.filter(d => (d.section || 'vocab') === state.tab);
   const groups = [...new Set(decks.map(d => d.group))];
@@ -3302,13 +3309,47 @@ function showResult(){
   card.append(row); box.append(card); show('result');
 }
 
-const APP_VERSION='5269f428', APP_DATE='05/12/2026';
+/* =============== conversation avec Claude =============== */
+/* La conversation se fait dans un artefact claude.ai (« Conversation en anglais ») qui interroge Claude avec le compte de FD,
+   sans clé API. Le prompt de FD y est gardé tel quel. Cet onglet ouvre l'artefact et lui passe les mots à revoir par copier-coller. */
+const CONV_URL = 'https://claude.ai/artifact/WA8gjzKmanVemMzPRc6cEx';
+const convVocabDecks = () => DECKS.filter(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab') && !d.mix);
+let convWords = null;
+/* Mots à revoir : ratés d'abord, puis pas encore maîtrisés, complétés au hasard jusqu'à 10. */
+function convPickWords(){
+  const pool = [];
+  convVocabDecks().forEach(d => { const m = prog.items[d.id] || {}; d.items.forEach(it => { const r = m[itemKey(it)]; if (r && (r[1] || r[3] < 3)) pool.push({it, s: (r[1] ? 0 : 1) + Math.random()}); }); });
+  let list = pool.sort((a, b) => a.s - b.s).map(x => x.it);
+  if (list.length < 10) list = list.concat(shuffle(convVocabDecks().flatMap(d => d.items)).filter(it => !list.includes(it)));
+  convWords = list.slice(0, 10).map(it => [it[0], it[1]]);
+}
+function renderConv(){
+  const home = $('#home'); home.replaceChildren();
+  if (!convWords) convPickWords();
+  const note = h('p', {class:'hint', 'aria-live':'polite'});
+  const text = convWords.map(([en, fr]) => en + ' (' + fr + ')').join('\n');
+  home.append(h('div', {class:'group'}, h('h2', null, 'Conversation avec Claude'),
+    h('div', {class:'config'},
+      h('p', null, 'Claude joue un rôle (collègue, réceptionniste, voisin…) et discute avec toi en anglais, 6 à 10 échanges, sans te corriger. À la fin, il te donne un bilan écrit en français. La conversation s\'ouvre dans Claude, avec ton compte : pas de clé API, il faut juste Internet.'),
+      h('div', null, h('h4', null, 'Tes mots à revoir'),
+        h('p', {class:'words', lang:'en'}, convWords.map(([en, fr]) => h('span', {class:'wd'}, en, h('small', {lang:'fr'}, fr)))),
+        h('div', {class:'row'},
+          h('button', {class:'chip', onclick(){ convPickWords(); renderConv(); }}, '↻ Autres mots'),
+          h('button', {class:'chip', onclick(){
+            const ok = () => note.textContent = 'Mots copiés. Dans la conversation, choisis « Mes mots collés » et colle-les.';
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => note.textContent = 'Copie impossible ici.');
+          }}, 'Copier mes mots à revoir')), note),
+      h('div', {class:'row'}, h('a', {class:'btn', href: CONV_URL, target:'_blank', rel:'noopener'}, 'Ouvrir la conversation')),
+      h('p', {class:'hint'}, 'Dans la conversation, tu choisis le focus, les mots et le niveau. Tes conversations et bilans y restent, liés à ton compte Claude.'))));
+}
+
+const APP_VERSION='aa5c8c58', APP_DATE='16/12/2026';
 (function(){
   const sum = f => DECKS.filter(f).reduce((n, d) => n + d.items.length, 0);
   const words = sum(d => (d.section || 'vocab') === 'vocab' && (!d.kind || d.kind === 'vocab'));
   const verbs = sum(d => d.kind === 'verbs'), phrases = sum(d => d.section === 'tv' && d.kind === 'conj' && !d.mix), oral = sum(d => d.kind === 'oral'), trad = sum(d => d.kind === 'trad');
   const el = document.getElementById('lead');
-  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, ' + oral + ' phrases à répéter à voix haute avec correction, ' + trad + ' phrases à traduire à l\'oral, des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
+  if (el) el.textContent = words + ' mots et expressions de vocabulaire, ' + verbs + ' verbes irréguliers, ' + phrases + ' phrases à compléter sur les temps, ' + oral + ' phrases à répéter à voix haute avec correction, ' + trad + ' phrases à traduire à l\'oral, des conversations avec Claude (bilan écrit à la fin), des exercices sur les mots de liaison et le suivi de tes progrès. Les questions déjà vues reviennent en dernier, tes erreurs reviennent en premier.';
 })();
 (function(){
   const b = document.getElementById('ver'); if (!b) return;
