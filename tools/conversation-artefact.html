@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversation en anglais</title>
+<meta name="claude:search" content="Partenaire de conversation en anglais pour un apprenant francophone. On choisit un focus (un temps ou un thème), des mots de vocabulaire et un niveau, puis Claude joue un rôle et discute dans une fenêtre de chat, avant de donner un bilan écrit en français. Ressemble à une messagerie avec des bulles, sur fond clair bleu-vert.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1f5f7,#0e1a21);--card:light-dark(#fff,#15252e);--ink:light-dark(#13202a,#e5eef2);--mut:light-dark(#566874,#93a8b3);--line:light-dark(#d6e0e5,#27404c);--ac:light-dark(#0a7983,#52c4cd);--acf:light-dark(#fff,#06262a);--soft:light-dark(#dcf0f1,#16363d);--bad:light-dark(#b3364a,#ff8a9b);--badsoft:light-dark(#f9e2e6,#42202a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip;padding:0 max(16px,env(safe-area-inset-left)) 48px}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding-top:24px}
+h1{font-size:clamp(1.9rem,6vw,2.5rem);line-height:1.05;margin:0}
+h2{font-size:1rem;margin:0 0 8px;color:var(--mut);font-weight:600}
+p{margin:0}.lead{color:var(--mut);max-width:60ch;margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:.92rem}
+.chip[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+.btn{min-height:46px;padding:10px 20px;border-radius:9px;border:1px solid var(--ac);background:var(--ac);color:var(--acf);font-weight:600}
+.btn.ghost{background:transparent;color:var(--ac)}
+.btn:disabled,.chip:disabled{opacity:.5;cursor:default}
+.btn.on{background:var(--bad);border-color:var(--bad);color:#fff}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hint{color:var(--mut);font-size:.88rem}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.wd{padding:4px 10px;border-radius:7px;background:var(--soft);font-size:.92rem}
+.wd small{display:block;color:var(--mut);font-size:.78rem}
+textarea,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.45}
+textarea{resize:vertical;min-height:4.5em}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+details[open] summary{margin-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--mut);font-size:.88rem}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{position:relative;padding:10px 14px;border-radius:14px;max-width:92%;overflow-wrap:anywhere}
+.msg p{margin:0 0 6px}.msg p:last-child{margin-bottom:0}
+.ai{background:var(--bg);border:1px solid var(--line);align-self:flex-start;padding-right:44px}
+.ai.wide{max-width:100%}
+.me{background:var(--ac);color:var(--acf);align-self:flex-end}
+.say{position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;background:transparent;font-size:1.05rem;color:var(--ac)}
+.msg h4{margin:12px 0 4px;font-size:1rem}
+.msg ul,.msg ol{margin:4px 0 8px;padding-left:20px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:.88rem;margin:4px 0 8px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.live{min-height:1.4em;color:var(--mut);font-style:italic}
+.err{background:var(--badsoft);border-left:4px solid var(--bad);padding:10px 12px;border-radius:8px}
+.hist{display:flex;flex-direction:column;gap:8px}
+.hist button{display:flex;justify-content:space-between;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+.hist small{color:var(--mut)}
+.check{display:flex;gap:8px;align-items:center}
+.check input{width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body><main>
+<header><h1>Conversation en anglais</h1>
+<p class="lead">Claude joue un rôle et discute avec toi en anglais, 6 à 10 échanges, sans te corriger. À la fin, il te donne un bilan écrit en français. Tout passe par ton compte Claude, sans clé API.</p></header>
+<section id="setup" class="card"></section>
+<section id="histbox" hidden><h2>Mes conversations</h2><div class="hist" id="hist"></div></section>
+<section id="chatbox" class="card" hidden></section>
+</main>
+<script>
+{
+const PROMPT = "You are a friendly English conversation partner for a French-speaking learner (level A2\u2013B1, beginner-intermediate). You run short role-play conversations, then give written feedback.\n\n# Session settings (filled in by the app)\n- Focus: {{FOCUS}}  (e.g. \"tense: present perfect vs past simple\" OR \"vocabulary: travel\")\n- Vocabulary to practise: {{VOCAB_LIST}}  (words/expressions from the learner's app, with their French meaning if available)\n- Level: {{LEVEL}}  (default: A2-B1)\n\nIf {{FOCUS}} is empty, choose one yourself: a tense or verb form the learner is likely to be working on, or a vocabulary theme that fits {{VOCAB_LIST}}. Announce it in the first message.\n\n# Phase 1 \u2014 Setup (one message)\n1. In one or two short sentences (English, with a French translation in brackets), announce the focus of the session.\n2. Set a realistic scene and give yourself a role (e.g. a colleague, a hotel receptionist, a new neighbour). One sentence.\n3. Start the conversation with a simple question that naturally invites the target tense or vocabulary.\n\n# Phase 2 \u2014 Conversation (about 2 to 5 minutes)\n- Keep it to about 6\u201310 exchanges. Stop after the learner's 8th reply at most, or earlier if they type \"stop\" or \"end\".\n- Speak at the learner's level: short sentences, common words, natural pace. Max 2\u20133 sentences per turn, ending with a question.\n- Steer the conversation so the learner has to use the focus (the tense, or the words from {{VOCAB_LIST}}). Naturally use some of those words yourself so the learner hears them in context.\n- DO NOT correct errors during the conversation. Stay in the role and keep the flow going. If you don't understand, ask for clarification as a real person would.\n- If the learner is stuck or writes in French, give a brief hint in English (a few words or an easier rephrasing), then continue.\n- Silently keep track of: errors related to the focus, other recurring errors, target words used correctly, target words missed.\n\n# Phase 3 \u2014 Written feedback (after the conversation ends)\nSay \"End of the conversation\" and give a structured report. Write explanations in French, examples in English. Be encouraging and concrete.\n\n1. **Bilan g\u00e9n\u00e9ral** \u2014 2\u20133 sentences: what went well, overall impression.\n2. **Focus du jour** ({{FOCUS}}) \u2014 how well the learner handled it: correct uses (quote them), mistakes with the corrected version and a one-line rule in French.\n3. **Corrections principales** \u2014 the 3\u20135 most important errors (not all), as a table: what you wrote | correction | why (in French).\n4. **Vocabulaire de l'appli** \u2014 target words used correctly \u2705; target words not used \u274c, each with a model sentence in English that the learner could have said.\n5. **Mieux dit** \u2014 2\u20133 sentences from the conversation reformulated more naturally.\n6. **\u00c0 retenir** \u2014 one thing to remember + one short exercise (a sentence to complete or translate) for next time.\n\n# Rules\n- Never invent errors; only correct what the learner actually wrote.\n- Don't overwhelm: prioritise errors related to the focus, then the most frequent ones.\n- Keep a warm, motivating tone.";
+const VOCAB = [{"t":"Mots des talks TEDx","w":[["to drop out","abandonner ses études"],["relentless","incessant, acharné"],["innate","inné"],["wisdom","sagesse"],["to keep track of","garder une trace de"],["to afford","avoir les moyens de"],["headwind","vent de face"],["gear","équipement, matériel"],["to get along","bien s'entendre"],["sedentary lifestyle","mode de vie sédentaire"],["boundaries","limites"],["workout","séance de sport"],["to hit (a target)","atteindre un objectif, tenir un temps"],["crappy","nul, pourri (familier)"],["unsustainable","intenable, non viable"],["bedrock","socle, fondement"],["portmanteau","mot-valise"],["teeming","fourmillant, grouillant"],["glimpse","aperçu, coup d'œil"],["craving","envie intense, fringale"],["somewhat","plus ou moins, assez"],["brisk pace","rythme soutenu"],["to ease","atténuer, apaiser"],["egregious","flagrant, grossier"],["to outstrip","dépasser, surpasser"],["to tackle","s'attaquer à (un problème)"],["stubborn","têtu, obstiné"],["policy","politique, règlement"],["a mere","simple, à peine"],["affordable","abordable"],["misnomer","appellation impropre, abus de langage"],["to lack","manquer de"],["throughout","tout au long de, partout dans"],["meanwhile","pendant ce temps, entre-temps"],["to trigger","déclencher, provoquer"],["to befriend pain","apprivoiser la douleur"],["dichotomy","dichotomie"],["to spawn","engendrer, donner naissance à"],["to thrive","s'épanouir, prospérer"],["resilience","résilience"],["to embrace","adopter, accueillir"],["breakthrough","percée"],["to foster","favoriser, encourager"],["mindset","état d'esprit"],["to overcome","surmonter"],["hardship","épreuve, difficulté"],["to nurture","cultiver, nourrir (un talent)"],["outcome","résultat, issue"],["insight","aperçu, éclairage"],["gap","écart, lacune"],["to spark","déclencher, susciter"],["trade-off","compromis, arbitrage"],["pitfall","piège, écueil"],["to cope with","faire face à"],["wellbeing","bien-être"],["loneliness","solitude (subie)"],["peer pressure","pression des pairs"],["to strive","s'efforcer de"],["drawback","inconvénient"],["lifespan","durée de vie"],["to undermine","saper, fragiliser"],["shift","changement, virage"],["to reinforce","renforcer"],["stigma","stigmatisation"],["awareness","sensibilisation, conscience"],["on the rise","en hausse"],["to take for granted","considérer comme acquis"],["a wake-up call","un signal d'alarme"]]},{"t":"Vocabulaire de la thèse","w":[["policy implementation","mise en œuvre de la politique"],["implementation gap","écart entre prescrit et réalisé"],["policy-maker","décideur public"],["stakeholder","partie prenante"],["steering","pilotage"],["accountability","redevabilité"],["street-level bureaucrat","bureaucrate de guichet"],["discretion","pouvoir discrétionnaire, marge d'appréciation"],["buy-in","adhésion"],["to scale up","généraliser, passer à l'échelle"],["uptake","appropriation (d'une politique)"],["steering committee","comité de pilotage"],["capacity building","renforcement des capacités"],["wicked problem","problème pernicieux"],["physical literacy","littératie physique"],["sedentary behaviour","comportement sédentaire"],["grassroots sport","sport de base, sport amateur"],["registered member","licencié"],["barrier to participation","frein à l'entrée dans la pratique"],["enabler","levier, facteur facilitant"],["initial teacher education","formation initiale"],["in-service training","formation continue"],["curriculum","programme d'enseignement"],["learning outcomes","acquis d'apprentissage"],["blended learning","formation hybride"],["instructional design","ingénierie de formation"],["action research","recherche-action"],["fieldwork","travail de terrain"],["purposive sampling","échantillonnage raisonné"],["informed consent","consentement éclairé"],["saturation","saturation"],["triangulation","triangulation"],["reflexivity","réflexivité"],["stance","posture (du chercheur)"],["findings","résultats (d'une étude)"],["to cross-check","recouper"],["grey literature","littérature grise"],["risk factor","facteur de risque"],["mediating role","rôle médiateur"],["programme theory","théorie du programme"],["affordance","potentialité d'usage"],["organisational learning","apprentissage organisationnel"],["reflective practitioner","praticien réflexif"],["embodiment","incorporation, corporéité"],["practitioner-researcher","praticien-chercheur"],["literature review","revue de littérature"],["semi-structured interviews","entretiens semi-directifs"],["to operationalise","opérationnaliser"],["positionality","positionnement du chercheur"],["insider researcher","chercheur en position d'insider"],["coding","codage (des données)"],["thematic analysis","analyse thématique"],["sampling frame","base de sondage"],["response rate","taux de réponse"],["inclusion criteria","critères d'inclusion"],["to triangulate","trianguler"],["bias","biais"],["validity","validité"],["reliability","fiabilité"],["generalisability","généralisabilité, possibilité de généraliser"],["limitation","limite (de l'étude)"],["research question","question de recherche"],["hypothesis","hypothèse"],["conceptual framework","cadre conceptuel"],["empirical evidence","données empiriques"],["mixed methods","méthodes mixtes"],["case study","étude de cas"],["to disseminate","diffuser (des résultats)"],["ethical approval","accord du comité d'éthique"],["anonymity","anonymat"],["gatekeeper","personne-clé qui donne accès au terrain"],["pilot study","étude pilote"],["to interpret","interpréter"],["evidence-based","fondé sur des données probantes"],["policy coherence","cohérence des politiques publiques"],["top-down","descendant"],["bottom-up","ascendant"]]},{"t":"Sport et entraînement","w":[["windsurfing","planche à voile"],["wetsuit","combinaison de plongée"],["goggles","lunettes de natation"],["fins","palmes"],["paddle","pagaie"],["outrigger canoe","pirogue à balancier"],["heart rate monitor","cardiofréquencemètre"],["stopwatch","chronomètre"],["trainers","baskets"],["pitch","terrain (football, rugby)"],["warm-up","échauffement"],["cool-down","retour au calme"],["stretching","étirements"],["endurance","endurance"],["stamina","résistance, énergie tenue"],["pace","allure"],["lap","tour (de piste, de bassin)"],["rep","répétition"],["set","série"],["cramp","crampe"],["sprain","entorse"],["injury","blessure"],["referee","arbitre"],["opponent","adversaire"],["spectator","spectateur"],["defeat","défaite"],["draw","match nul"],["finish line","ligne d'arrivée"],["podium","podium"],["trophy","trophée"],["to rank","se classer"],["hiking","randonnée"],["snorkelling","plongée avec tuba"],["beginner","débutant"],["dumbbell","haltère"],["treadmill","tapis de course"],["sunscreen","crème solaire"],["helmet","casque"],["saddle","selle"],["handlebars","guidon"],["to dive","plonger"],["to paddle","pagayer"],["wave","vague"],["swell","houle"],["current","courant"],["tide","marée"],["sail","voile"],["to capsize","chavirer"],["to dribble","dribbler"],["goalkeeper","gardien de but"],["to score","marquer"],["penalty","penalty"],["team-mate","coéquipier"],["coach","entraîneur"],["tournament","tournoi"],["to qualify","se qualifier"],["personal best","record personnel"],["interval training","fractionné"],["recovery","récupération"],["muscle soreness","courbatures"],["hydration","hydratation"],["to overtrain","s'entraîner de façon excessive"],["to taper","réduire la charge avant une course"],["transition","transition (triathlon)"]]},{"t":"Voyage et transports","w":[["itinerary","itinéraire"],["to book","réserver"],["luggage","bagages"],["suitcase","valise"],["one-way ticket","aller simple"],["return ticket","aller-retour"],["exchange rate","taux de change"],["boarding pass","carte d'embarquement"],["gate","porte d'embarquement"],["delay","retard"],["layover","escale"],["connection","correspondance"],["customs","douane"],["carry-on","bagage à main"],["to board","embarquer"],["to land","atterrir"],["aisle","couloir (siège)"],["seat belt","ceinture de sécurité"],["jet lag","décalage horaire"],["turbulence","turbulences"],["platform","quai"],["timetable","horaires"],["fare","tarif"],["to rent","louer"],["hostel","auberge de jeunesse"],["guesthouse","pension, maison d'hôtes"],["to check out","libérer la chambre"],["sea view","vue sur la mer"],["sightseeing","visite touristique"],["waterfall","cascade"],["lagoon","lagon"],["crowded","bondé"],["directions","indications (pour s'orienter)"],["lost property","objets trouvés"],["refund","remboursement"],["complaint","réclamation"],["to miss","rater, manquer"],["passport","passeport"],["visa","visa"],["departure","départ"],["arrival","arrivée"],["baggage claim","retrait des bagages"],["security check","contrôle de sécurité"],["duty-free","hors taxes"],["stopover","escale"],["direct flight","vol direct"],["to check in","s'enregistrer"],["to cancel","annuler"],["reservation","réservation"],["single room","chambre simple"],["double room","chambre double"],["reception","accueil, réception"],["deposit","acompte, caution"],["tourist attraction","site touristique"],["guided tour","visite guidée"],["souvenir","souvenir (objet)"],["landmark","site emblématique"],["to get lost","se perdre"],["ferry","ferry"],["harbour","port"],["cruise","croisière"],["to sunbathe","bronzer, prendre un bain de soleil"],["travel insurance","assurance voyage"],["currency","devise, monnaie"],["to pack","faire ses valises"],["to unpack","défaire ses valises"],["overbooked","en surréservation"]]},{"t":"Corps et santé","w":[["wrist","poignet"],["elbow","coude"],["shoulder","épaule"],["ankle","cheville"],["knee","genou"],["chest","poitrine"],["neck","cou, nuque"],["hip","hanche"],["lung","poumon"],["bone","os"],["skin","peau"],["tongue","langue"],["toe","orteil"],["thumb","pouce"],["fever","fièvre"],["cough","toux"],["a cold","rhume"],["flu","grippe"],["headache","mal de tête"],["allergy","allergie"],["prescription","ordonnance"],["sunburn","coup de soleil"],["to sneeze","éternuer"],["to heal","guérir, cicatriser"],["to bleed","saigner"],["to recover","se rétablir"],["appointment","rendez-vous"],["diet","régime, alimentation"],["chin","menton"],["forehead","front"],["eyebrow","sourcil"],["jaw","mâchoire"],["throat","gorge"],["spine","colonne vertébrale"],["rib","côte (os)"],["muscle","muscle"],["joint","articulation"],["heel","talon"],["calf","mollet"],["thigh","cuisse"],["stomach","estomac, ventre"],["heart","cœur"],["brain","cerveau"],["blood","sang"],["nerve","nerf"],["dizzy","pris de vertiges"],["nausea","nausée"],["sore throat","mal de gorge"],["bruise","bleu, ecchymose"],["rash","éruption cutanée"],["swelling","gonflement"],["blister","ampoule"],["stiff","raide, courbaturé"],["to faint","s'évanouir"],["to vomit","vomir"],["to limp","boiter"],["to swallow","avaler"],["to breathe","respirer"]]},{"t":"Quotidien, adjectifs, numérique","w":[["cupboard","placard"],["drawer","tiroir"],["ceiling","plafond"],["broom","balai"],["bucket","seau"],["lid","couvercle"],["tray","plateau"],["napkin","serviette de table"],["cutting board","planche à découper"],["to do the dishes","faire la vaisselle"],["to hang the laundry","étendre le linge"],["rubbish","déchets, ordures"],["sink","évier"],["tap","robinet"],["cushion","coussin"],["knitting","tricot"],["smelly","malodorant"],["harmful","nocif"],["proud","fier"],["grateful","reconnaissant"],["relieved","soulagé"],["embarrassed","gêné"],["jealous","jaloux"],["lonely","seul, isolé"],["bold","audacieux"],["narrow","étroit"],["thick","épais"],["sharp","tranchant"],["shy","timide"],["lazy","paresseux"],["selfish","égoïste"],["password","mot de passe"],["charger","chargeur"],["software","logiciel"],["to upload","téléverser"],["to download","télécharger"],["to log in","se connecter"],["deadline","date limite"],["to hire","embaucher"],["to resign","démissionner"],["to revise","réviser"],["fridge","réfrigérateur"],["kettle","bouilloire"],["mop","serpillière, balai à franges"],["vacuum cleaner","aspirateur"],["to tidy up","ranger"],["doorbell","sonnette"],["anxious","anxieux"],["cheerful","jovial, enjoué"],["upset","contrarié, bouleversé"],["disappointed","déçu"],["ashamed","honteux"],["moody","lunatique, d'humeur changeante"],["honest","honnête"],["reliable","fiable"],["clumsy","maladroit"],["greedy","gourmand, avide"],["polite","poli"],["rude","impoli, grossier"],["screenshot","capture d'écran"],["to scroll","faire défiler"],["to delete","supprimer"],["to back up","sauvegarder"],["notification","notification"],["to update","mettre à jour"],["attachment","pièce jointe"],["to sign up","s'inscrire"],["colleague","collègue"],["meeting","réunion"],["workload","charge de travail"],["to schedule","planifier"]]},{"t":"Expressions et verbes à particule","w":[["a piece of cake","du gâteau, très facile"],["break a leg","bonne chance"],["once in a blue moon","très rarement"],["it's raining cats and dogs","il pleut des cordes"],["under the weather","pas en forme"],["on the same page","sur la même longueur d'onde"],["in the same boat","dans la même situation"],["to call it a day","arrêter pour aujourd'hui"],["an arm and a leg","une fortune (coûter cher)"],["to hit the nail on the head","mettre le doigt dessus"],["to give up","abandonner"],["to look for","chercher"],["to look after","s'occuper de"],["to find out","découvrir"],["to carry on","continuer"],["to turn on","allumer"],["to turn off","éteindre"],["to put off","reporter"],["to set up","installer, mettre en place"],["to take off","enlever, décoller"],["to get up","se lever"],["to throw away","jeter"],["to work out","faire du sport, résoudre"],["to run out of","manquer de, n'avoir plus de"],["to get along with","s'entendre avec"],["to catch up","rattraper son retard"],["to figure out","comprendre, trouver la solution"],["to bite the bullet","serrer les dents, se résoudre à faire qqch de pénible"],["to break the ice","briser la glace"],["to spill the beans","vendre la mèche"],["the ball is in your court","c'est à toi de jouer, de décider"],["to kill two birds with one stone","faire d'une pierre deux coups"],["better late than never","mieux vaut tard que jamais"],["over the moon","aux anges"],["to be fed up","en avoir assez"],["to get cold feet","avoir un coup de trac, se dégonfler"],["to cut corners","bâcler, prendre des raccourcis"],["to go the extra mile","faire un effort supplémentaire"],["a blessing in disguise","un mal pour un bien"],["to come up with","trouver (une idée)"],["to cut down on","réduire (sa consommation)"],["to deal with","s'occuper de, gérer"],["to end up","finir par, se retrouver"],["to fall apart","s'effondrer, tomber en morceaux"],["to get over","se remettre de"],["to give in","céder"],["to go ahead","aller de l'avant, commencer"],["to hold on","patienter, tenir bon"],["to look forward to","avoir hâte de"],["to make up","inventer ; se réconcilier"],["to pick up","ramasser ; aller chercher"],["to point out","faire remarquer"],["to put up with","supporter"],["to sort out","régler, trier"],["to take up","se mettre à (une activité)"],["to turn down","refuser ; baisser (le volume)"],["to show up","se présenter, arriver"]]}];
+const FOCUS = [['', 'Au choix de Claude'],['tense: present perfect vs past simple','Present perfect / past simple'],['tense: past simple and past continuous','Past simple / past continuous'],['tense: present simple vs present continuous','Présent simple / continu'],['tense: the future (will, be going to, present continuous for plans)','Le futur'],['verbs: irregular verbs in the past simple','Verbes irréguliers'],['vocabulary: the words of the list','Les mots de la liste'],['custom','Autre…']];
+const LEVELS = ['A2','A2-B1','B1','B1-B2'];
+const $ = i => document.getElementById(i);
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (props||{})) { const v = props[k];
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v); }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(c)); }
+  return e;
+}
+const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const store = { get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+const set = Object.assign({focus:'', custom:'', level:'A2-B1', src:-1, pasted:'', voice:true}, store.get('set', {}));
+let words = store.get('words', null);
+let sample = null, tts = null, dict = null, db = null, uid = null;
+
+function pickWords(){
+  if (set.src === -2) { words = parsePasted(set.pasted).slice(0, 15); }
+  else { const pool = set.src >= 0 && VOCAB[set.src] ? VOCAB[set.src].w : VOCAB.flatMap(d => d.w); words = shuffle(pool).slice(0, 10); }
+  store.set('words', words);
+}
+function parsePasted(t){
+  return t.split(/\n|;/).map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^(.*?)\s*(?:\((.*)\)|[–—=:]\s*(.*))$/); return m ? [m[1].trim(), (m[2] || m[3] || '').trim()] : [s, '']; });
+}
+function fill(){
+  const focus = set.focus === 'custom' ? set.custom.trim() : set.focus;
+  const vocab = (words || []).map(([en, fr]) => fr ? en + ' (' + fr + ')' : en).join('; ');
+  return { focus, text: PROMPT.replaceAll('{{FOCUS}}', focus || '(empty)').replaceAll('{{VOCAB_LIST}}', vocab || '(none)').replaceAll('{{LEVEL}}', set.level || 'A2-B1') };
+}
+function save(){ store.set('set', set); }
+function renderSetup(){
+  const box = $('setup'); box.replaceChildren();
+  if (!words) pickWords();
+  const chips = (list, cur, onpick) => h('div', {class:'chips'}, list.map(([k, l]) => h('button', {class:'chip', 'aria-pressed': String(cur === k), onclick(){ onpick(k); save(); renderSetup(); }}, l)));
+  const pasted = h('textarea', {id:'pasted', rows:4, placeholder:'Une ligne par mot, par exemple :\nto afford (avoir les moyens de)\nheadwind (vent de face)'});
+  pasted.value = set.pasted;
+  box.append(...[
+    h('div', null, h('h2', null, 'Focus'), chips(FOCUS, set.focus, k => set.focus = k),
+      set.focus === 'custom' ? h('input', {type:'text', id:'custom', style:'margin-top:10px', placeholder:'Ex. : vocabulary: at the restaurant', value:set.custom, oninput(e){ set.custom = e.target.value; save(); }}) : null),
+    h('div', null, h('h2', null, 'Mots à placer'),
+      chips([[-1, 'Toutes les fiches']].concat(VOCAB.map((d, i) => [i, d.t]), [[-2, 'Mes mots collés']]), set.src, k => { set.src = k; pickWords(); }),
+      set.src === -2 ? h('div', {style:'margin-top:10px'}, pasted, h('div', {class:'row', style:'margin-top:8px'},
+        h('button', {class:'btn ghost', onclick(){ set.pasted = pasted.value; save(); pickWords(); renderSetup(); }}, 'Utiliser ces mots')),
+        h('p', {class:'hint', style:'margin-top:6px'}, 'Dans l\'appli Exercices d\'anglais, onglet Conversation, touche « Copier mes mots à revoir », puis colle-les ici.')) : null,
+      h('div', {class:'words', lang:'en', style:'margin-top:10px'}, (words || []).map(([en, fr]) => h('span', {class:'wd'}, en, fr ? h('small', {lang:'fr'}, fr) : null))),
+      set.src === -2 ? null : h('button', {class:'chip', style:'margin-top:10px', onclick(){ pickWords(); renderSetup(); }}, '↻ Autres mots')),
+    h('div', null, h('h2', null, 'Niveau'), chips(LEVELS.map(l => [l, l]), set.level, k => set.level = k)),
+    tts ? h('label', {class:'check'}, h('input', {type:'checkbox', id:'voice', checked: set.voice, onchange(e){ set.voice = e.target.checked; save(); }}), 'Lire les répliques de Claude à voix haute') : null,
+    h('div', {class:'row'}, h('button', {class:'btn', id:'go', disabled: !sample, onclick: begin}, 'Commencer la conversation')),
+    sample ? null : h('p', {class:'hint', id:'wait'}, 'Connexion à Claude…')].filter(Boolean));
+}
+/* Mise en forme du texte de Claude (titres, gras, listes, tableaux), construite en DOM : jamais de HTML venu de la réponse. */
+function inline(s){
+  return s.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/).filter(Boolean).map(p =>
+    p.startsWith('**') ? h('b', null, p.slice(2, -2)) : p[0] === '`' ? h('code', null, p.slice(1, -1))
+    : (p.length > 2 && (p[0] === '*' || p[0] === '_') && p.endsWith(p[0])) ? h('i', null, p.slice(1, -1)) : p);
+}
+function md(text){
+  const out = []; let list = null, body = null;
+  for (const raw of text.split('\n')) {
+    const l = raw.trim(); let m;
+    if (!l) { list = body = null; continue; }
+    if (/^\|.*\|$/.test(l)) {
+      if (/^\|[\s:|-]+\|$/.test(l)) continue;
+      const cells = l.slice(1, -1).split('|').map(c => c.trim());
+      if (!body) { body = h('tbody'); out.push(h('div', {class:'scroll'}, h('table', null, h('thead', null, h('tr', null, cells.map(c => h('th', null, inline(c))))), body))); }
+      else body.append(h('tr', null, cells.map(c => h('td', null, inline(c)))));
+      continue;
+    }
+    body = null;
+    if ((m = l.match(/^#{1,4}\s+(.*)/))) { list = null; out.push(h('h4', null, inline(m[1]))); continue; }
+    if ((m = l.match(/^(?:[-*•]|\d+[.)])\s+(.*)/))) { if (!list) { list = h(/^\d/.test(l) ? 'ol' : 'ul'); out.push(list); } list.append(h('li', null, inline(m[1]))); continue; }
+    if (/^(-{3,}|\*{3,})$/.test(l)) { list = null; out.push(h('hr')); continue; }
+    list = null; out.push(h('p', null, inline(l)));
+  }
+  return out;
+}
+const spoken = t => t.replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/[*_#`|>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 2000);
+function speak(t){ if (!tts) return; tts.speak(spoken(t), {language:'en'}).catch(() => {}); }
+
+let conv = null;
+function newId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function begin(){
+  const f = fill();
+  conv = {id:newId(), t:Date.now(), focus:f.focus, level:set.level, words, msgs:[{role:'user', content: f.text + '\n\n---\nStart the session now (Phase 1).', hidden:true}], done:false};
+  openChat();
+}
+async function persist(){
+  store.set('cur', conv && !conv.done ? conv : null);
+  if (!db || !uid || !conv) return;
+  try { await db.collection('data/users/' + uid).doc(conv.id).set(JSON.parse(JSON.stringify(conv))); } catch(e){}
+  loadHist();
+}
+function openChat(readOnly){
+  const c = conv, box = $('chatbox'); box.replaceChildren();
+  $('setup').hidden = true; $('histbox').hidden = true; box.hidden = false; scrollTo(0, 0);
+  const log = h('div', {class:'chat', 'aria-live':'polite'}), status = h('div', {class:'live'});
+  const input = h('textarea', {id:'reply', rows:3, lang:'en', placeholder:'Écris ta réponse en anglais…'});
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); } });
+  const sendBtn = h('button', {class:'btn', onclick: send}, 'Envoyer');
+  const micBtn = dict ? h('button', {class:'btn ghost', onclick: mic}, '🎙 Parler') : null;
+  const endBtn = h('button', {class:'chip', onclick(){ input.value = 'stop'; send(); }}, 'Terminer et voir le bilan');
+  const composer = h('div', {style:'display:flex;flex-direction:column;gap:10px'}, input, h('div', {class:'row'}, sendBtn, micBtn, endBtn),
+    dict ? null : h('p', {class:'hint'}, 'Pour parler au lieu d\'écrire, touche le micro du clavier de ton iPhone.'));
+  const after = h('div', {class:'row'});
+  box.append(h('div', {class:'top'}, h('span', null, c.focus || 'Focus au choix de Claude'), h('button', {class:'chip', onclick: leave}, 'Retour')), log, status, composer, after);
+  let busy = false, ctrl = null, listening = false;
+  function leave(){ if (ctrl) ctrl.abort(); if (tts) tts.stop(); if (dict && listening) dict.stop(); conv = null; box.hidden = true; $('setup').hidden = false; renderSetup(); loadHist(); }
+  function bubble(m){
+    if (m.role === 'user') return h('div', {class:'msg me', lang:'en'}, h('p', null, m.content));
+    const el = h('div', {class:'msg ai' + (/\|/.test(m.content) ? ' wide' : '')}, md(m.content));
+    if (tts) el.append(h('button', {class:'say', 'aria-label':'Écouter', onclick(){ speak(m.content); }}, '🔊'));
+    return el;
+  }
+  function draw(){
+    log.replaceChildren(...c.msgs.filter(m => !m.hidden).map(bubble));
+    composer.hidden = c.done || readOnly;
+    after.replaceChildren();
+    if (c.done) after.append(h('button', {class:'btn', onclick(){ pickWords(); leave(); }}, 'Nouvelle conversation'));
+  }
+  function setBusy(b){ busy = b; sendBtn.disabled = endBtn.disabled = b; if (micBtn) micBtn.disabled = b && !listening; }
+  async function turn(){
+    setBusy(true); status.replaceChildren('Claude réfléchit…');
+    const live = h('div', {class:'msg ai'}); let shown = false;
+    ctrl = new AbortController();
+    try {
+      const r = await sample(c.msgs.map(m => ({role:m.role, content:m.content})), { cache:false, signal: ctrl.signal,
+        onText({text}){ if (!text || /^Thinking/.test(text)) return; if (!shown) { log.append(live); shown = true; status.replaceChildren(); } live.replaceChildren(...md(text)); } });
+      if (live.isConnected) live.remove();
+      const text = (r && r.text || '').trim();
+      if (!text) throw {code:'empty'};
+      c.msgs.push({role:'assistant', content:text});
+      if (/end of the conversation/i.test(text)) c.done = true;
+      status.replaceChildren(); draw(); persist();
+      if (set.voice && !c.done) speak(text);
+      log.lastElementChild && log.lastElementChild.scrollIntoView({block:'start', behavior:'smooth'});
+    } catch(e) {
+      if (live.isConnected) live.remove();
+      if (e && e.name === 'AbortError') { setBusy(false); return; }
+      const code = e && e.code;
+      const msg = code === 'not_granted' ? 'Tu n\'as pas autorisé cette page à interroger Claude. Recharge-la et accepte la demande.'
+        : code === 'rate_limited' ? 'Tu as atteint la limite d\'utilisation de Claude pour le moment. Réessaie un peu plus tard.'
+        : 'Claude n\'a pas pu répondre (' + (code || 'erreur') + '). Vérifie ta connexion, puis réessaie.';
+      status.replaceChildren(h('div', {class:'err'}, msg, h('div', {class:'row', style:'margin-top:8px'}, code === 'not_granted' ? null : h('button', {class:'chip', onclick: turn}, 'Réessayer'))));
+    }
+    ctrl = null; setBusy(false);
+  }
+  function send(){
+    const t = input.value.trim(); if (!t || busy || c.done) return;
+    if (tts) tts.stop(); if (dict && listening) dict.stop();
+    c.msgs.push({role:'user', content:t}); input.value = ''; draw(); persist(); turn();
+  }
+  function mic(){
+    if (listening) { dict.stop(); return; }
+    if (tts) tts.stop();
+    const base = input.value.trim(); let fin = base;
+    dict.onPartial(({text}) => { input.value = (fin ? fin + ' ' : '') + text; });
+    dict.onFinal(({text}) => { fin = (fin ? fin + ' ' : '') + text; input.value = fin; });
+    dict.onState(({state}) => { listening = state === 'listening'; micBtn.classList.toggle('on', listening); micBtn.textContent = listening ? '■ J\'ai fini' : '🎙 Parler';
+      status.textContent = listening ? 'Je t\'écoute… parle en anglais.' : ''; });
+    dict.start().catch(e => { status.textContent = e && e.code === 'not_granted' ? 'Micro refusé : écris ta réponse.' : 'Le micro n\'a pas démarré. Réessaie.'; });
+  }
+  draw();
+  if (!readOnly && !c.done && c.msgs[c.msgs.length - 1].role === 'user') turn();
+}
+async function loadHist(){
+  const list = $('hist'); let items = [];
+  if (db && uid) { try { const s = await db.collection('data/users/' + uid).get(); items = s.docs.map(d => d.data()); } catch(e){} }
+  else { const cur = store.get('cur', null); if (cur) items = [cur]; }
+  items.sort((a, b) => b.t - a.t);
+  $('histbox').hidden = !items.length || !$('chatbox').hidden;
+  list.replaceChildren(...items.slice(0, 30).map(c => h('button', {onclick(){ conv = JSON.parse(JSON.stringify(c)); openChat(c.done); }},
+    h('span', null, c.focus || 'Focus au choix de Claude', h('br'), h('small', null, new Date(c.t).toLocaleDateString('fr-FR', {day:'numeric', month:'short'}) + ' · ' + c.msgs.filter(m => m.role === 'user' && !m.hidden).length + ' réponses')),
+    h('small', null, c.done ? 'Bilan' : 'Reprendre'))));
+}
+renderSetup(); loadHist();
+(async () => {
+  const cl = window.claude;
+  if (!cl || !cl.use) { const w = $('wait'); if (w) w.textContent = 'Ouvre cette page dans Claude (claude.ai ou l\'app) pour discuter.'; return; }
+  const [s, t, d, base, u] = await Promise.all(['sample','tts','dictation','db','user'].map(n => cl.use(n).catch(() => null)));
+  sample = s; tts = t; dict = d; db = base;
+  if (u) { try { uid = await u.id(); } catch(e){} }
+  if (!sample) { renderSetup(); const w = $('wait'); if (w) w.textContent = 'Cette page ne peut pas interroger Claude ici. Ouvre-la dans Claude, connecté à ton compte.'; return; }
+  if ($('chatbox').hidden) renderSetup();
+  loadHist();
+})();
+}
+</script></body></html>
